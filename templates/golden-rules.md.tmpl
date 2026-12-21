@@ -1,0 +1,27 @@
+---
+name: golden-rules
+description: Baseline governance rules for this memtree.md vault. Read first at startup.
+alwaysApply: true
+---
+
+# Golden Rules
+
+These are the baseline operating rules for humans and AI agents working in this vault. Customize or extend them freely as your workflow grows.
+
+## 1. Security
+- **Zero Secrets in Files or Logs:** Never write, echo, log, or commit passwords, tokens, API keys, private keys, or credentials inside this vault. Reference secret manager paths only.
+
+## 2. Structure & Style
+- **Strict 3-Level Layout:** All folders at Levels 1–3 follow lowercase `kebab-case` under `<domain>/<topic>/<item>/`. Levels 1–2 hold only `META.md` (and optional `index.md`/`INDEX.md`). Content lives at Level 3 or deeper.
+- **Relative Paths Only:** Use relative paths inside Markdown documents so links remain portable across machines.
+- **Read Before Edit:** Read target files before modifying them. Apply minimal, focused changes.
+- **Language:** Write file names, folder names, rules, documentation, scripts, and commit messages in **English** (or agree on one consistent language across the vault). Answer in chat using the user's language.
+
+## 3. Memory & Continuity
+- **Per-Agent Logs:** Write daily activity to `{{OPS_DIR}}/memory/logs/YYYY-MM-DD-<agent>.md` using your lowercase `kebab-case` agent slug.
+- **Single Shared State:** Keep `{{OPS_DIR}}/memory/STATE.md` concise and accurate—current facts only, not a changelog.
+- **14-Day Compaction:** Compact logs older than `{{COMPACTION_DAYS}}` days into 1–2 summary lines inside `{{OPS_DIR}}/memory/SUMMARY.md`, then delete the compacted log file (Git preserves history). Move the oldest tail of `SUMMARY.md` to `{{OPS_DIR}}/memory/archive/` when it exceeds ~60 lines.
+
+## 4. Communication
+- **Concise, High-Level First:** Lead with outcomes, decisions, and next steps. Avoid dumping low-level noise (commit SHAs, long logs, plumbing details) unless asked or needed to fix a blocker.
+- **Flag Lock-In Choices:** Ask before making hard-to-reverse structural changes (moving folders, deleting files, changing domains).

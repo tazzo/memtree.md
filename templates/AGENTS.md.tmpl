@@ -1,0 +1,70 @@
+# memtree.md — Agent Operating Manual
+
+This directory follows the **memtree.md** 3-level Markdown memory standard (`<domain>/<topic>/<item>/`).
+Multiple humans and AI agents may read and write this vault over time. Follow these rules strictly.
+
+---
+
+## 1. Startup Boot Order
+
+Every time you start working in this vault, follow this order:
+
+1. **Identify Yourself (Agent Slug):**
+   - Derive your lowercase `kebab-case` agent name from the `AGENT_NAME` environment variable or your runtime context.
+   - If you cannot determine it reliably, **ask the user before writing your first daily log**.
+2. **Read Rules:** Read every file inside `{{OPS_DIR}}/rules/` (starting with `golden-rules.md`).
+3. **Read Live State:** Read `{{OPS_DIR}}/memory/STATE.md` for current facts, active priorities, and key paths.
+4. **Read Recent Activity:** Skim the last 2–3 days of files in `{{OPS_DIR}}/memory/logs/`.
+5. **Navigate via Index:** Check `.index-timestamp` first. If missing or older than **5 days**, run `./indexer.sh`. Fix any anomalies in `indexer-errors.log`, then consult `index.md`.
+   - Read `{{OPS_DIR}}/memory/SUMMARY.md` and `{{OPS_DIR}}/memory/archive/` **only on demand** when older history matters.
+
+---
+
+## 2. Vault Structure (Strict 3 Levels)
+
+Every folder at Levels 1–3 uses lowercase **`kebab-case`**. There is **no top-level `inbox/` or `archive/`**.
+
+{{DOMAIN_LIST}}
+
+- **Levels 1–2 (`<domain>/` and `<domain>/<topic>/`):** Metadata only (`META.md`, optional `index.md`/`INDEX.md`). Do not place notes, docs, or assets here.
+- **Level 3 (`<domain>/<topic>/<item>/`) and deeper:** All real content lives here. Internal folder structure is free (`META.md` is not required below Level 3).
+- **System exclusions:** Directories listed in `.memtree.conf` (`exclude_dirs`) are intentionally excluded from indexing.
+
+---
+
+## 3. Mandatory `META.md` Format (Levels 1–3)
+
+Every directory at Levels 1–3 must contain a `META.md` file:
+
+```markdown
+---
+status: active
+---
+# Directory Name
+One or two concise sentences explaining what this directory contains and its purpose.
+```
+
+The YAML `status:` field (`active`, `paused`, `archived`, etc.) is optional and defaults to `active` for Level-3 items in `index.md` and `index.html`.
+
+---
+
+## 4. Memory Lifecycle & Sync
+
+- **Per-agent daily logs:** Write to `{{OPS_DIR}}/memory/logs/YYYY-MM-DD-<agent>.md` to avoid concurrent merge conflicts.
+- **Shared `STATE.md`:** Single shared snapshot updated in place. Sign notable edits with your agent name (`— <agent>`).
+- **14-day compaction:** `./indexer.sh` prints a non-fatal reminder when daily logs are older than `compaction_days` (default `14`). Append 1–2 concise summary lines per old log into `{{OPS_DIR}}/memory/SUMMARY.md`, then delete the compacted file from `logs/` (Git keeps full history). When `SUMMARY.md` exceeds ~60 lines, move its oldest tail into `{{OPS_DIR}}/memory/archive/`.
+- **Git sync (when using Git):** Always pull (`git pull --rebase --autostash`) before editing. Never force-push. Regenerate `index.md`, `index.html`, `graph.html`, `.index-timestamp`, `indexer-errors.log`, and `link-errors.log` instead of resolving conflicts in them manually.
+- **Link hygiene:** After adding, moving, or renaming Markdown files, run `./check-links.sh` and fix reported broken links.
+
+---
+
+## 5. "Update Memory" Trigger
+
+When the user asks to **update memory** (or equivalent):
+
+1. Pull latest upstream changes if inside a Git repo (`git pull --rebase --autostash`).
+2. Update `{{OPS_DIR}}/memory/STATE.md` if current facts or active status changed.
+3. Append a concise summary to `{{OPS_DIR}}/memory/logs/YYYY-MM-DD-<agent>.md`.
+4. Update or add durable notes under the appropriate `<domain>/<topic>/<item>/`.
+5. Run `./indexer.sh` (and `./check-links.sh` if files/links changed); verify `0` errors.
+6. Commit in English and push if a remote is configured.

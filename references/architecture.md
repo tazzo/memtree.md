@@ -1,0 +1,69 @@
+# memtree.md Architecture
+
+## 1. The 3-Level Hierarchy
+
+Every folder managed by `memtree.md` follows three fixed top levels in lowercase **`kebab-case`**:
+
+```text
+/<domain>/<topic>/<item>/
+```
+
+| Level | Name | Allowed contents | Examples |
+| --- | --- | --- | --- |
+| 1 | **Domain** | `META.md` (and optional `index.md` / `INDEX.md`) only | `life/`, `work/`, `learning/`, `tech/` |
+| 2 | **Topic** | `META.md` (and optional `index.md` / `INDEX.md`) only | `life/home/`, `work/clients/`, `tech/ops/` |
+| 3 | **Item** | `META.md` + all real content, assets, subfolders | `work/clients/acme-corp/`, `tech/ops/memory/` |
+| 4+ | *(free)* | Completely free internal structure; no `META.md` required | `.../assets/`, `.../notes/`, `.../archive/` |
+
+Why no numeric limits (unlike strict Johnny Decimal)?
+- Humans and agents can add topics or items freely without renumbering old links.
+- Lowercase `kebab-case` stays URL-safe, shell-safe, and case-collision-free across Linux, macOS, and Windows.
+- Levels 1–2 remain tiny metadata routers so agents can scan `index.md` quickly without flooding context.
+
+## 2. No Top-Level `inbox/` or `archive/`
+
+- **No `inbox/`:** New material is placed immediately into the right `<domain>/<topic>/<item>/`. If a topic does not exist yet, create it with its `META.md`.
+- **No `archive/` at root:** Completed or paused items stay in place with `status: archived` or `status: paused` in their Level-3 `META.md`. Historical compacted memory tail lives inside `<ops_dir>/memory/archive/`.
+
+## 3. `META.md` Specification
+
+Every directory at Levels 1–3 must include a `META.md` file:
+
+```markdown
+---
+status: active
+---
+# Human-Readable Title
+One or two concise sentences describing what lives here and why it matters.
+```
+
+Rules:
+- YAML frontmatter (`status:`) is optional and primarily used on Level-3 items (`active`, `paused`, `archived`, `reference`). Defaults to `active` for Level-3 items.
+- The first non-empty paragraph after `# Title` is extracted by `indexer.sh` as the single-line directory description.
+- Directories deeper than Level 3 do **not** require `META.md`.
+
+## 4. `.memtree.conf` Configuration
+
+An optional, plain `key=value` file at vault root (never executed as shell code):
+
+```ini
+vault_title=my-vault
+ops_dir=tech/ops
+exclude_dirs=.git,.github,.worktrees
+compaction_days=14
+```
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `vault_title` | Vault folder name | Displayed in `index.md`, `index.html`, and `graph.html` |
+| `ops_dir` | `tech/ops` | Relative path to the `ops` topic containing `rules/` and `memory/` |
+| `exclude_dirs` | `.git,.github,.worktrees` | Comma-separated root-relative directory names excluded from `indexer.sh` (e.g. `backlog`, `site`) |
+| `compaction_days` | `14` | Age threshold (days) for daily log compaction reminders |
+
+## 5. Memory Lifecycle & Compaction
+
+Inside `<ops_dir>/memory/`:
+- **`STATE.md`**: Current facts and active priorities only. Updated in place; not a chronological log.
+- **`logs/YYYY-MM-DD-<agent>.md`**: Short-term chronological notes, one file per agent per day.
+- **`SUMMARY.md`**: Rolling history. Logs older than `compaction_days` are appended as 1–2 concise summary lines per file, then removed from `logs/` (Git preserves full history).
+- **`archive/`**: Overflow destination when `SUMMARY.md` exceeds ~60 lines (oldest tail moved here).
