@@ -91,17 +91,25 @@ ln -s ~/.local/share/memtree.md ~/.claude/skills/memtree   # Claude Code
 ```
 
 ### 2. Initialize a Folder
-Open your AI agent inside any directory and say:
 
-> **`init`** *(or "set up memtree here")*
+#### Option A — With an AI agent (recommended)
+1. **Create or enter your target folder** (e.g., `mkdir my-vault && cd my-vault`).
+2. **Start your AI agent inside that folder** (`claude`, `codex`, `gemini`, `opencode`, or open the folder in Cursor / VS Code / Antigravity).
+3. **Send this message in the agent's chat** *(not a shell command)*:
+
+   > **`Use memtree to initialize this folder.`** *(shorter phrases like `"init"` or `"set up memtree here"` also work once the skill is loaded; any language is fine)*
 
 - **Empty directory:** The agent briefly explains the layout, asks for your **vault title**, **preferred language**, **Level-1 domains** (defaulting to `life/`, `work/`, `learning/`, `tech/`), **Git / remote backup preference**, and **agent slug** (if unknown), then creates the vault and runs the initial checks.
-- **Existing non-empty directory:** Nothing is moved automatically. The agent asks whether to run a read-only scan and presents a clear reorganization mapping (`old path → new path`) for your approval first.
+- **Existing non-empty directory:** Nothing is moved automatically. Ask *"Scan this folder with memtree and propose a layout before moving anything."* and the agent will present an `old path → new path` mapping for your approval first.
 
-**Or run the initializer directly from your terminal:**
+#### Option B — Without an AI agent (terminal only)
 
 ```bash
+# Installed via: npx skills add tazzo/memtree.md
 bash ~/.agents/skills/memtree/scripts/init-memtree.sh --target ./my-vault
+
+# Installed manually via: git clone ... ~/.local/share/memtree.md
+bash ~/.local/share/memtree.md/scripts/init-memtree.sh --target ./my-vault
 ```
 
 Common options:
