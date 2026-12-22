@@ -125,6 +125,49 @@ bash scripts/init-memtree.sh --target ./existing-vault --adopt --exclude "tasks,
 
 ---
 
+## Configuration (`.memtree.conf` & `AGENT_NAME`)
+
+Every vault keeps its settings in a plain `key=value` file at root called `.memtree.conf` (parsed safely without executing shell code). Edit it anytime and re-run `./indexer.sh`:
+
+```ini
+# Vault identity & defaults
+vault_title=my-vault
+language=en
+ops_dir=tech/ops
+compaction_days=14
+
+# Offline explorer & Markdown bundle limits
+explorer_max_depth=6
+embed_max_kb=150
+embed_total_max_mb=4
+
+# Special directory rules (comma-separated relative paths)
+exclude_dirs=.git,.github,.worktrees
+browse_dirs=backlog
+allow_files_dirs=
+ignore_missing_meta_dirs=
+```
+
+| Key | Default | Purpose |
+| --- | --- | --- |
+| `vault_title` | Folder name | Title shown in `AGENTS.md`, `STATE.md`, `index.md`, `index.html`, and `graph.html` |
+| `language` | `en` | Preferred language for vault notes, `META.md`, logs, `STATE.md`, and `SUMMARY.md` |
+| `ops_dir` | `tech/ops` | Relative path hosting `rules/` and `memory/` |
+| `compaction_days` | `14` | Age threshold (days) for daily log compaction reminders |
+| `explorer_max_depth` | `6` | Maximum folder depth included in the lazy `index.html` explorer (`index.md` & `META.md` checks always stay at Levels 1–3) |
+| `embed_max_kb` | `150` | Max size per Markdown note bundled into `memtree-docs.js` for offline `file://` viewing |
+| `embed_total_max_mb` | `4` | Total size cap for `memtree-docs.js` (priority goes to active docs and Levels 1–3) |
+| `exclude_dirs` | `.git,.github,.worktrees` | Root directories completely hidden from `index.md`, `index.html`, and all checks |
+| `browse_dirs` | *(empty)* | Externally managed root directories (e.g. `backlog`, `site`) shown and readable in `index.html`, but exempt from `index.md` and lint errors |
+| `allow_files_dirs` | *(empty)* | Governed paths (exact path or subtree) allowed to hold content files at Levels 1–2 without `CONTENT_AT_LEVEL_*` errors |
+| `ignore_missing_meta_dirs` | *(empty)* | Governed paths (exact path or subtree) exempt from `MISSING_META` / `EMPTY_META` errors |
+
+**Agent identity (`AGENT_NAME`):** set `export AGENT_NAME="laptop-claude"` (lowercase `kebab-case`) in your shell or agent environment so each agent automatically writes to its own `YYYY-MM-DD-<agent>.md` daily log without asking.
+
+See [`references/architecture.md`](references/architecture.md) for the full specification.
+
+---
+
 ## Bundled Scripts (Pure Bash, Zero External Dependencies)
 
 All maintenance scripts live right inside every initialized vault and rely only on Bash plus standard POSIX tools (`find`, `awk`, `sort`, `sed`, `date`):

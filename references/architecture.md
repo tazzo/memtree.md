@@ -52,7 +52,13 @@ vault_title=my-vault
 language=en
 ops_dir=tech/ops
 exclude_dirs=.git,.github,.worktrees
+browse_dirs=
+allow_files_dirs=
+ignore_missing_meta_dirs=
 compaction_days=14
+explorer_max_depth=6
+embed_max_kb=150
+embed_total_max_mb=4
 ```
 
 | Key | Default | Description |
