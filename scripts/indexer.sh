@@ -916,7 +916,7 @@ HTML_TOP
       function renderInline(text, docPath) {
         const placeholders = [];
         const stash = (html) => {
-          const token = `\x00${placeholders.length}\x00`;
+          const token = `\uE000${placeholders.length}\uE001`;
           placeholders.push(html);
           return token;
         };
@@ -953,7 +953,11 @@ HTML_TOP
         s = s.replace(/~~([^~]+)~~/g, "<del>$1</del>");
         s = s.replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
         s = s.replace(/(^|[^_\w])_([^_\n]+)_(?!_)/g, "$1<em>$2</em>");
-        return s.replace(/\x00(\d+)\x00/g, (_, idx) => placeholders[Number(idx)] || "");
+        let guard = 0;
+        while (/\uE000\d+\uE001/.test(s) && guard++ < 10) {
+          s = s.replace(/\uE000(\d+)\uE001/g, (_, idx) => placeholders[Number(idx)] || "");
+        }
+        return s;
       }
 
       function renderMarkdown(raw, docPath) {
