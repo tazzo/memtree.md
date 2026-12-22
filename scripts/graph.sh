@@ -83,10 +83,22 @@ is_catalog_file() {
 
 classify_group_into() {
   local rel="$1"
+  local rest=""
   if [[ "$rel" == "${OPS_DIR}/memory/"* ]]; then
     NODE_GRP='memory'
   elif [[ "$rel" == "${OPS_DIR}/rules/"* ]]; then
     NODE_GRP='rules'
+  elif [[ "$rel" == */tools/skills/* ]]; then
+    NODE_GRP='skills'
+  elif [[ "$rel" == */*/* ]]; then
+    # Group by Level-2 topic under tech/ (projects, docs, tools, ...); keep other domains clean
+    local top="${rel%%/*}"
+    if [[ "$top" == "tech" ]]; then
+      rest="${rel#*/}"
+      NODE_GRP="${rest%%/*}"
+    else
+      NODE_GRP="$top"
+    fi
   elif [[ "$rel" == */* ]]; then
     NODE_GRP="${rel%%/*}"
   else
@@ -446,8 +458,8 @@ graph_json="{\"generatedAt\":\"${j_ts}\",\"root\":\"${j_root}\",\"nodes\":${node
     .legend-item:hover { border-color: var(--border); background: var(--surface); }
     .legend-item.active { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
     .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-    main { display: flex; flex: 1; min-height: 0; }
-    #graph { flex: 1 1 65%; min-width: 0; background: var(--surface); position: relative; }
+    main { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+    #graph { flex: 1 1 auto; min-width: 0; background: var(--surface); position: relative; }
     #offline-msg {
       display: none;
       padding: 28px;
@@ -455,9 +467,11 @@ graph_json="{\"generatedAt\":\"${j_ts}\",\"root\":\"${j_root}\",\"nodes\":${node
       font-size: 0.92rem;
     }
     #detail {
-      flex: 0 0 35%;
-      max-width: 480px;
+      flex: 0 0 320px;
+      width: 320px;
+      min-width: 260px;
       overflow-y: auto;
+      overflow-wrap: anywhere;
       padding: 18px 20px;
       background: var(--surface);
       border-left: 1px solid var(--border);
@@ -530,6 +544,7 @@ graph_json="{\"generatedAt\":\"${j_ts}\",\"root\":\"${j_root}\",\"nodes\":${node
         <option value="">All areas</option>
       </select>
       <label class="toggle"><input id="hide-isolated" type="checkbox" checked> Connected only</label>
+      <label class="toggle"><input id="show-skills" type="checkbox"> Show skills</label>
       <select id="layout">
         <option value="cose">cose (force)</option>
         <option value="concentric">concentric</option>
@@ -589,10 +604,14 @@ HTML_HEAD
       const GROUP_COLORS = {
         life: "#d97706",
         work: "#0891b2",
-        learning: "#9333ea",
-        tech: "#2563eb",
+        learning: "#a855f7",
+        backlog: "#f43f5e",
+        projects: "#2563eb",
+        docs: "#7c3aed",
         memory: "#16a34a",
         rules: "#dc2626",
+        skills: "#14b8a6",
+        tools: "#4f46e5",
         root: "#64748b"
       };
       const PALETTE = ["#2563eb", "#0891b2", "#d97706", "#7c3aed", "#16a34a", "#0d9488", "#db2777", "#4f46e5"];
@@ -612,6 +631,8 @@ HTML_HEAD
 
       for (const n of data.nodes) {
         n.data.color = colorFor(n.data.group);
+        const rawLabel = n.data.label || n.data.id.split("/").pop();
+        n.data.shortLabel = rawLabel.length > 22 ? rawLabel.slice(0, 21) + "\u2026" : rawLabel;
         nodeMap[n.data.id] = n.data;
         outEdges[n.data.id] = [];
         inEdges[n.data.id] = [];
@@ -665,54 +686,103 @@ HTML_HEAD
             selector: "node",
             style: {
               "background-color": "data(color)",
-              "label": "data(label)",
+              "label": "",
               "color": labelColor,
               "font-size": 10,
+              "font-weight": 500,
               "text-valign": "bottom",
               "text-margin-y": 4,
-              "text-wrap": "wrap",
-              "text-max-width": 115,
+              "text-background-color": dark ? "#0d1117" : "#ffffff",
+              "text-background-opacity": 0.78,
+              "text-background-padding": 2,
+              "text-background-shape": "roundrectangle",
               "width": "data(size)",
               "height": "data(size)",
-              "border-width": 1,
+              "border-width": 1.5,
               "border-color": dark ? "#0d1117" : "#ffffff"
             }
           },
           {
-            selector: "node:selected",
+            selector: "node.show-label",
+            style: { "label": "data(shortLabel)" }
+          },
+          {
+            selector: "node.focused, node:selected",
             style: {
+              "label": "data(label)",
+              "font-size": 11,
+              "font-weight": 700,
+              "z-index": 20,
               "border-width": 3,
               "border-color": "#f59e0b"
             }
           },
           {
+            selector: "node.neighbor",
+            style: {
+              "label": "data(shortLabel)",
+              "z-index": 15,
+              "border-width": 2,
+              "border-color": labelColor
+            }
+          },
+          {
             selector: "edge",
             style: {
-              "width": 1.3,
+              "width": 1,
+              "opacity": 0.38,
               "line-color": edgeColor,
               "target-arrow-color": edgeColor,
               "target-arrow-shape": "triangle",
               "curve-style": "bezier",
-              "arrow-scale": 0.85
+              "arrow-scale": 0.65
+            }
+          },
+          {
+            selector: "edge.focused-edge",
+            style: {
+              "width": 2,
+              "opacity": 0.92,
+              "line-color": "#f59e0b",
+              "target-arrow-color": "#f59e0b",
+              "z-index": 10
             }
           },
           {
             selector: ".dim",
-            style: { "opacity": 0.12 }
+            style: { "opacity": 0.09 }
           },
           {
-            selector: ".hidden-isolated",
+            selector: ".hidden-isolated, .hidden-skills",
             style: { "display": "none" }
           }
         ],
-        layout: { name: "cose", animate: false, padding: 28 },
+        layout: {
+          name: "cose",
+          animate: false,
+          padding: 48,
+          nodeRepulsion: 24000,
+          idealEdgeLength: 130,
+          edgeElasticity: 80,
+          gravity: 0.25
+        },
         wheelSensitivity: 0.25
       });
+
+      function layoutOpts(name) {
+        if (name === "cose") {
+          return { name: "cose", animate: false, padding: 48, nodeRepulsion: 24000, idealEdgeLength: 130, edgeElasticity: 80, gravity: 0.25 };
+        }
+        return { name, animate: false, padding: 48 };
+      }
+
+      let focusedId = null;
 
       function applyVisibility() {
         const q = document.getElementById("search").value.trim().toLowerCase();
         const g = filterSelect.value;
         const hideIsolated = document.getElementById("hide-isolated").checked;
+        const showSkills = document.getElementById("show-skills").checked || g === "skills" || q.length > 0;
 
         for (const item of legendEl.querySelectorAll(".legend-item")) {
           item.classList.toggle("active", item.dataset.group === g);
@@ -720,18 +790,45 @@ HTML_HEAD
 
         cy.nodes().forEach((n) => {
           const d = n.data();
+          const hideSkill = !showSkills && d.group === "skills";
+          n.toggleClass("hidden-skills", hideSkill);
           const isolated = hideIsolated && d.degree === 0;
           n.toggleClass("hidden-isolated", isolated);
           const hay = (d.label + " " + d.id + " " + d.group).toLowerCase();
           const matches = (!q || hay.includes(q)) && (!g || d.group === g);
           n.toggleClass("dim", !matches);
+          // Show labels only on important hubs (or search hits) so the canvas stays readable
+          n.toggleClass("show-label", (!q && d.degree >= 4) || (q.length > 0 && matches));
         });
         cy.edges().forEach((edge) => {
           const s = edge.source();
           const t = edge.target();
+          edge.toggleClass("hidden-skills", s.hasClass("hidden-skills") || t.hasClass("hidden-skills"));
           edge.toggleClass("hidden-isolated", s.hasClass("hidden-isolated") || t.hasClass("hidden-isolated"));
           edge.toggleClass("dim", s.hasClass("dim") || t.hasClass("dim"));
         });
+        if (focusedId) applyFocus(focusedId);
+      }
+
+      function applyFocus(nodeId) {
+        cy.elements().removeClass("focused neighbor focused-edge");
+        if (!nodeId) {
+          applyFocusClear();
+          return;
+        }
+        const el = cy.getElementById(nodeId);
+        if (!el || !el.length) return;
+        const hood = el.closedNeighborhood();
+        cy.elements().addClass("dim");
+        hood.removeClass("dim");
+        el.addClass("focused");
+        el.neighborhood("node").addClass("neighbor");
+        el.connectedEdges().addClass("focused-edge");
+      }
+
+      function applyFocusClear() {
+        focusedId = null;
+        cy.elements().removeClass("focused neighbor focused-edge");
       }
 
       function renderConnList(sectionId, countId, listId, targets) {
@@ -790,10 +887,14 @@ HTML_HEAD
           cyInst.elements().unselect();
           const el = cyInst.getElementById(nodeId);
           if (el && el.length) {
+            if (el.hasClass("hidden-skills")) {
+              document.getElementById("show-skills").checked = true;
+            }
             if (el.hasClass("hidden-isolated")) {
               document.getElementById("hide-isolated").checked = false;
-              applyVisibility();
             }
+            focusedId = nodeId;
+            applyVisibility();
             el.select();
             cyInst.animate({ center: { eles: el }, zoom: Math.max(cyInst.zoom(), 1.0) }, { duration: 180 });
           }
@@ -807,31 +908,44 @@ HTML_HEAD
       cy.on("tap", (evt) => {
         if (evt.target === cy) {
           cy.elements().unselect();
+          applyFocusClear();
+          applyVisibility();
         }
       });
 
-      document.getElementById("search").addEventListener("input", applyVisibility);
-      filterSelect.addEventListener("change", applyVisibility);
+      document.getElementById("search").addEventListener("input", () => { applyFocusClear(); applyVisibility(); });
+      filterSelect.addEventListener("change", () => { applyFocusClear(); applyVisibility(); });
       document.getElementById("hide-isolated").addEventListener("change", () => {
         applyVisibility();
-        cy.layout({ name: document.getElementById("layout").value, animate: false, padding: 28 }).run();
+        cy.layout(layoutOpts(document.getElementById("layout").value)).run();
+      });
+      document.getElementById("show-skills").addEventListener("change", () => {
+        applyFocusClear();
+        applyVisibility();
+        cy.layout(layoutOpts(document.getElementById("layout").value)).run();
       });
       document.getElementById("layout").addEventListener("change", (e) => {
-        cy.layout({ name: e.target.value, animate: false, padding: 28 }).run();
+        cy.layout(layoutOpts(e.target.value)).run();
       });
       document.getElementById("reset").addEventListener("click", () => {
         document.getElementById("search").value = "";
         filterSelect.value = "";
+        document.getElementById("show-skills").checked = false;
+        applyFocusClear();
         applyVisibility();
-        cy.fit(null, 28);
+        cy.layout(layoutOpts(document.getElementById("layout").value)).run();
       });
 
       applyVisibility();
-      cy.layout({ name: "cose", animate: false, padding: 28 }).run();
+      cy.layout(layoutOpts("cose")).run();
       const rawHash = window.location.hash ? window.location.hash.slice(1) : "";
       const hashNode = rawHash.startsWith("node=") ? decodeURIComponent(rawHash.slice(5)) : "";
       if (hashNode && nodeMap[hashNode]) showDetail(hashNode, cy);
-      else if (data.root) showDetail(data.root, cy);
+      else if (data.root) {
+        // Start focused cleanly without hiding the whole overview
+        showDetail(data.root, null);
+        cy.fit(cy.elements(":visible"), 48);
+      }
     })();
   </script>
 </body>
