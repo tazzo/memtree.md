@@ -37,7 +37,7 @@ Follow these steps strictly:
 1. **Give a concise overview (4–5 lines max):**
    Explain that `memtree.md` is a plain folder with zero extra runtimes (just Markdown, Git, and Bash), organized in three fixed lowercase `kebab-case` levels (`<domain>/<topic>/<item>/`), with metadata-only Levels 1–2, free structure inside Level 3+, conflict-free per-agent logs, 14-day compaction into `SUMMARY.md`, and an offline interactive `index.html` + Markdown viewer.
 2. **Ask briefly before creating files:**
-   - **Vault title:** What name should appear in `AGENTS.md`, `STATE.md`, `index.md`, `index.html`, and `graph.html`? Default is the folder basename (e.g., `my-vault`, `notes`, `brain`).
+   - **Vault title:** What name should appear in `AGENTS.md`, `STATE.md`, `index.md`, and `index.html`? Default is the folder basename (e.g., `my-vault`, `notes`, `brain`).
    - **Preferred language:** Which language should be used for writing and maintaining this vault (notes, `META.md`, logs, `STATE.md`, `SUMMARY.md`)? Default is English (`en`), or any language the user prefers. Switch to that language for the rest of onboarding.
    - **Domains (Level 1):** Propose the four defaults — `life/`, `work/`, `learning/`, `tech/` — and invite the user to keep, rename, remove, or add domains. Default ops location is `tech/ops/` (or `<first-domain>/ops/` if `tech/` is removed).
    - **Git & remote backup:**
@@ -57,7 +57,7 @@ Follow these steps strictly:
    ```
    Add `--git-init` if the user agreed to initialize a local Git repository (and add `--dry-run` first if they want to preview the tree). The script automatically creates `AGENTS.md` plus thin cross-harness pointers (`CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`).
 4. **Orient the user & start working:**
-   Show the generated directory tree in ~8 lines, mention the generated scripts (`./indexer.sh`, `./check-links.sh`, `./graph.sh`), repeat the Git backup status in one line, and ask: *"What topic or project would you like to add first?"*
+   Show the generated directory tree in ~8 lines, mention the generated scripts (`./indexer.sh`, `./check-links.sh`), repeat the Git backup status in one line, and ask: *"What topic or project would you like to add first?"*
 
 ---
 
@@ -123,9 +123,8 @@ When the user says **"update memory"** (or the equivalent phrase in their prefer
 
 - **Scripts:**
   - `scripts/init-memtree.sh` — Initializes a fresh vault or adopts an existing folder, creates cross-harness pointer files, and checks Git/remote status.
-  - `scripts/indexer.sh` — Pure-Bash 3-level indexer (`index.md`, `index.html`, `.index-timestamp`, `indexer-errors.log`).
+  - `scripts/indexer.sh` — Pure-Bash 3-level indexer (`index.md`, `index.html` with built-in Markdown viewer & backlinks, `memtree-docs.js`, `.index-timestamp`, `indexer-errors.log`).
   - `scripts/check-links.sh` — Pure-Bash relative Markdown link validator (`link-errors.log`).
-  - `scripts/graph.sh` — Lightweight interactive knowledge graph (`graph.html`).
 - **References (load on demand):**
   - `references/architecture.md` — Hierarchy specification, `META.md` format, `.memtree.conf`, and safe compaction lifecycle.
   - `references/migration-guide.md` — Step-by-step safe migration workflow for existing non-empty folders.

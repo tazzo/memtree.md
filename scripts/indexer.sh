@@ -473,7 +473,6 @@ for pair in \
   "Docs Index|tech/docs/INDEX.md" \
   "Backlog|backlog/META.md" \
   "index.md|index.md" \
-  "Graph|graph.html" \
   "Links Log|link-errors.log"
 do
   label="${pair%%|*}"
@@ -811,6 +810,27 @@ total_md_count=$((md_count + root_md_count))
       overflow-x: auto; font-family: var(--mono); font-size: 12.8px; line-height: 1.55; white-space: pre-wrap; color: var(--text);
     }
 
+    /* Inline Links & Backlinks Panel */
+    .conn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 18px; }
+    .conn-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px; box-shadow: var(--shadow);
+    }
+    .conn-title {
+      margin: 0 0 10px; font-size: 11.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted); display: flex; align-items: center; justify-content: space-between;
+    }
+    .conn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+    .conn-btn {
+      width: 100%; text-align: left; cursor: pointer; background: transparent;
+      border: 1px solid transparent; border-radius: var(--radius-sm); padding: 5px 8px;
+      color: var(--accent); font-family: var(--mono); font-size: 12px;
+      display: flex; flex-direction: column; gap: 1px; transition: background .12s, border-color .12s;
+    }
+    .conn-btn:hover { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+    .conn-sub { font-size: 10.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .conn-empty { color: var(--muted); font-size: 12.5px; }
+
     @media (max-width: 820px) {
       .workspace { grid-template-columns: 1fr; }
       .sidebar { border-right: none; border-bottom: 1px solid var(--border); max-height: 360px; }
@@ -1088,6 +1108,89 @@ HTML_TOP
           node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
         }
         return node;
+      }
+
+      // ---- Build offline Links & Backlinks index directly from MEMTREE_DOCS ----
+      const outLinksMap = new Map();
+      const backlinksMap = new Map();
+
+      function extractMdLinks(raw, docPath) {
+        const found = new Set();
+        const lines = raw.replace(/\r\n/g, "\n").split("\n");
+        let fence = "";
+        for (const line of lines) {
+          const fm = line.match(/^\s*(```|~~~)/);
+          if (fm) {
+            if (!fence) fence = fm[1];
+            else if (fence === fm[1]) fence = "";
+            continue;
+          }
+          if (fence) continue;
+          const clean = line.replace(/`[^`]*`/g, "");
+          const re = /\[[^\]]*\]\((<[^>]+>|[^)\s]+)\)/g;
+          let m;
+          while ((m = re.exec(clean)) !== null) {
+            const target = m[1].replace(/^<|>$/g, "");
+            if (/^(https?:|mailto:|data:|tel:|#)/i.test(target)) continue;
+            const resolved = normalizeRel(docPath, target);
+            if (resolved && resolved.toLowerCase().endsWith(".md") && resolved !== docPath) {
+              found.add(resolved);
+            }
+          }
+        }
+        return Array.from(found).sort();
+      }
+
+      for (const [src, raw] of Object.entries(DOCS)) {
+        const targets = extractMdLinks(raw, src);
+        outLinksMap.set(src, targets);
+        for (const tgt of targets) {
+          if (!backlinksMap.has(tgt)) backlinksMap.set(tgt, []);
+          backlinksMap.get(tgt).push(src);
+        }
+      }
+      for (const [, list] of backlinksMap) list.sort();
+
+      function renderConnectionsPanel(docPath) {
+        const outs = (outLinksMap.get(docPath) || []).filter(p => Object.prototype.hasOwnProperty.call(DOCS, p) || p.endsWith(".md"));
+        const ins = backlinksMap.get(docPath) || [];
+        if (outs.length === 0 && ins.length === 0) return null;
+
+        const makeCard = (title, items, emptyText) => {
+          const card = el("div", { class: "conn-card" },
+            el("div", { class: "conn-title" },
+              el("span", null, title),
+              el("span", { class: "pill" }, String(items.length))
+            )
+          );
+          if (items.length === 0) {
+            card.appendChild(el("div", { class: "conn-empty" }, emptyText));
+            return card;
+          }
+          const ul = el("ul", { class: "conn-list" });
+          for (const target of items) {
+            const name = target.split("/").pop();
+            const dir = target.includes("/") ? target.split("/").slice(0, -1).join("/") : "/";
+            ul.appendChild(el("li", null,
+              el("button", {
+                class: "conn-btn",
+                type: "button",
+                title: target,
+                onclick: () => openDoc(target)
+              },
+                el("span", null, name),
+                el("span", { class: "conn-sub" }, dir)
+              )
+            ));
+          }
+          card.appendChild(ul);
+          return card;
+        };
+
+        return el("section", { class: "conn-grid", "aria-label": "Links and backlinks" },
+          makeCard("Links to", outs, "No internal Markdown links."),
+          makeCard("Backlinks (cited by)", ins, "No other bundled note links here.")
+        );
       }
 
       // Build full-depth tree maps
@@ -1392,9 +1495,6 @@ HTML_TOP
             parentDir && nodeMap.has(parentDir)
               ? el("button", { class: "btn", type: "button", onclick: () => selectNode(parentDir) }, "\u2190 Folder")
               : null,
-            DATA.quickLinks.some(q => q.href === "graph.html")
-              ? el("a", { class: "btn", href: `graph.html#node=${encodeURIComponent(docPath)}` }, "Graph")
-              : null,
             rawContent !== null ? toggleRawBtn : null,
             copyBtn,
             el("a", { class: "btn", href: encodePath(docPath), target: "_blank", rel: "noopener" }, "Open raw")
@@ -1450,6 +1550,8 @@ HTML_TOP
           shell.appendChild(mdDiv);
         }
         mainEl.appendChild(shell);
+        const connPanel = renderConnectionsPanel(docPath);
+        if (connPanel) mainEl.appendChild(connPanel);
       }
 
       function renderOverview() {
@@ -1699,6 +1801,8 @@ HTML_TOP
 
             if (Object.prototype.hasOwnProperty.call(DOCS, readmePath)) {
               renderInlineReadme(DOCS[readmePath]);
+              const connPanel = renderConnectionsPanel(readmePath);
+              if (connPanel) mainEl.appendChild(connPanel);
             } else if (location.protocol === "http:" || location.protocol === "https:") {
               readmeHolder.appendChild(el("div", { class: "muted", style: "color:var(--muted);font-size:13px;" }, "Loading README..."));
               fetch(encodePath(readmePath))

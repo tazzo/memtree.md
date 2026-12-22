@@ -293,14 +293,12 @@ fi
 # 4. Copy maintenance scripts
 copy_script "indexer.sh"
 copy_script "check-links.sh"
-copy_script "graph.sh"
 
-# 5. Generate initial index, link check, and graph
+# 5. Generate initial index and link check
 if [[ "$DRY_RUN" -eq 0 ]]; then
   printf '\nRunning initial checks...\n'
   (cd "$TARGET_DIR" && ./indexer.sh)
   (cd "$TARGET_DIR" && ./check-links.sh)
-  (cd "$TARGET_DIR" && ./graph.sh)
 
   # 6. Check Git availability, repository status, and remote backup
   printf '\nGit status:\n'

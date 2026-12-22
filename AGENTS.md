@@ -14,5 +14,5 @@ This repository publishes the **memtree.md** Agent Skill (`SKILL.md`, pure-Bash 
 2. Test `scripts/init-memtree.sh` in a temporary directory for:
    - Empty directory with defaults and custom `--language` / `--domains` / `--ops-domain`.
    - Non-empty directory refusal (without `--adopt`) and preservation (with `--adopt`).
-   - `indexer.sh`, `check-links.sh`, and `graph.sh` output (0 errors on fresh vaults, catches broken links and stray Level 1–2 files).
+   - `indexer.sh` and `check-links.sh` output (0 errors on fresh vaults, catches broken links and stray Level 1–2 files).
 3. Keep `CLAUDE.md`, `GEMINI.md`, and `.github/copilot-instructions.md` as thin pointers to `AGENTS.md`—never duplicate rules across them.

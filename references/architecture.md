@@ -63,7 +63,7 @@ embed_total_max_mb=4
 
 | Key | Default | Description |
 | --- | --- | --- |
-| `vault_title` | Vault folder name | Displayed in `index.md`, `index.html`, and `graph.html` |
+| `vault_title` | Vault folder name | Displayed in `index.md` and `index.html` |
 | `language` | `en` | Preferred language for vault content, `META.md`, logs, `STATE.md`, and `SUMMARY.md` |
 | `ops_dir` | `tech/ops` | Relative path to the `ops` topic containing `rules/` and `memory/` |
 | `exclude_dirs` | `.git,.github,.worktrees` | Comma-separated root-relative directory names completely skipped by `indexer.sh` |

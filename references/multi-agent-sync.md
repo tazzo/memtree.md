@@ -38,7 +38,7 @@ Concurrent work on the same day produces zero merge conflicts while keeping hist
 ## 5. Deterministic Conflict Resolution
 | File(s) | Strategy |
 | --- | --- |
-| `index.md`, `index.html`, `graph.html`, `.index-timestamp`, `indexer-errors.log`, `link-errors.log` | Never merge manually. Accept either side (`--ours` / `--theirs`) and re-run `./indexer.sh`, `./check-links.sh`, and `./graph.sh`. |
+| `index.md`, `index.html`, `memtree-docs.js`, `.index-timestamp`, `indexer-errors.log`, `link-errors.log` | Never merge manually. Accept either side (`--ours` / `--theirs`) and re-run `./indexer.sh` and `./check-links.sh`. |
 | `<ops_dir>/memory/logs/YYYY-MM-DD-<agent>.md` | Usually conflict-free; if conflicted, merge additively keeping entries from both sides. |
 | `<ops_dir>/memory/STATE.md` | Reconcile against actual current state; never silently drop another agent's recent update. |
 | `<ops_dir>/memory/SUMMARY.md` | Merge additively in chronological order. |

@@ -24,7 +24,6 @@ Every vault organizes knowledge into three fixed lowercase `kebab-case` levels:
 ├── index.md                      # Compact Level 1–3 map for AI agents
 ├── index.html                    # Interactive lazy full-depth explorer + Markdown viewer
 ├── memtree-docs.js               # Offline Markdown bundle for instant file:// reading
-├── graph.html                    # Optional interactive knowledge graph
 ├── life/                         # Level 1 — Domain   (META.md only)
 │   └── home/                     # Level 2 — Topic    (META.md only)
 │       └── maintenance/          # Level 3 — Item     (free internal structure)
@@ -65,7 +64,7 @@ When multiple agents or machines share one vault:
 Run `./indexer.sh` and double-click `index.html`—no local server required:
 
 - **Lazy full-depth tree:** Starts clean with Domains open and Topics collapsed. JavaScript renders deeper subfolders on demand as you expand or search (configurable up to `explorer_max_depth=6`).
-- **Integrated Markdown reader:** Opening a Level-3+ folder shows its files plus its `README.md` rendered inline (GitHub-style). Click any `.md` file for full view—frontmatter chips, headings, tables, checklists, callouts, code blocks with *Copy*, and internal `.md` links that stay inside the viewer.
+- **Integrated Markdown reader:** Opening a Level-3+ folder shows its files plus its `README.md` rendered inline (GitHub-style), followed by **Links to & Backlinks**. Click any `.md` file for full view—frontmatter chips, headings, tables, checklists, callouts, code blocks with *Copy*, and internal `.md` links that stay inside the viewer.
 - **Offline-first (`file://` ready):** Notes are bundled in `memtree-docs.js` with per-file (`embed_max_kb=150`) and total (`embed_total_max_mb=4`) size caps so large vaults stay snappy. When served over HTTP, `fetch()` handles any extra files dynamically.
 - **Media & file browsing:** Images preview inline; PDFs, HTML, scripts, and other assets show extension badges and open directly.
 - **Instant search & themes:** Press `/` to filter folders, descriptions, and filenames; filter by status or anomalies; toggle light/dark mode (saved locally).
@@ -150,7 +149,7 @@ ignore_missing_meta_dirs=
 
 | Key | Default | Purpose |
 | --- | --- | --- |
-| `vault_title` | Folder name | Title shown in `AGENTS.md`, `STATE.md`, `index.md`, `index.html`, and `graph.html` |
+| `vault_title` | Folder name | Title shown in `AGENTS.md`, `STATE.md`, `index.md`, and `index.html` |
 | `language` | `en` | Preferred language for vault notes, `META.md`, logs, `STATE.md`, and `SUMMARY.md` |
 | `ops_dir` | `tech/ops` | Relative path hosting `rules/` and `memory/` |
 | `compaction_days` | `14` | Age threshold (days) for daily log compaction reminders |
@@ -176,7 +175,6 @@ All maintenance scripts live right inside every initialized vault and rely only 
 | --- | --- | --- |
 | `./indexer.sh` | Checks `META.md` & Levels 1–2 cleanliness, flags logs older than `compaction_days`, updates the compact agent map, and builds the lazy full-depth explorer + offline Markdown bundle | `index.md`, `index.html`, `memtree-docs.js`, `.index-timestamp`, `indexer-errors.log` |
 | `./check-links.sh` | Validates relative Markdown links across active files and suggests moved-file candidates | `link-errors.log` (exit `1` on errors) |
-| `./graph.sh` | Generates a standalone interactive knowledge graph from active Markdown links | `graph.html` |
 
 ---
 
@@ -207,9 +205,8 @@ memtree.md/
 ├── SKILL.md                    # Agent Skills entry point
 ├── scripts/
 │   ├── init-memtree.sh         # Vault initializer & non-destructive adopter
-│   ├── indexer.sh              # Pure-Bash indexer, lazy explorer & Markdown viewer
-│   ├── check-links.sh          # Pure-Bash relative link checker
-│   └── graph.sh                # Pure-Bash HTML knowledge graph generator
+│   ├── indexer.sh              # Pure-Bash indexer, lazy explorer, Markdown viewer & backlinks
+│   └── check-links.sh          # Pure-Bash relative link checker
 ├── templates/                  # Starter templates rendered during initialization
 └── references/
     ├── architecture.md         # Hierarchy spec, META.md format, .memtree.conf

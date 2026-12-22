@@ -33,5 +33,5 @@ Only after approval:
    ```
 3. **Add `META.md`** to every Level 1–3 directory.
 4. **Rewrite internal relative Markdown links** in active files (leave historical archives untouched).
-5. **Verify:** Run `./indexer.sh` and `./check-links.sh` until both report `0` errors. (Optionally run `./graph.sh`.)
+5. **Verify:** Run `./indexer.sh` and `./check-links.sh` until both report `0` errors.
 6. **Commit cleanly** (if using Git) with a clear summary message.
