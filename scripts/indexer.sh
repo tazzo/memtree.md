@@ -300,6 +300,10 @@ while IFS= read -r rel_path; do
   is_browse=0
   if is_browse_dir_path "$rel_path"; then
     is_browse=1
+    # Skip empty directories inside browse_dirs (Git does not track empty dirs, so clones won't have them)
+    if [[ -z "$(find "${ROOT_DIR}/${rel_path}" -type f ! -name '.*' -print -quit)" ]]; then
+      continue
+    fi
   fi
 
   if [[ "$is_browse" -eq 1 ]]; then
