@@ -64,10 +64,10 @@ When multiple agents or machines share one vault:
 Run `./indexer.sh` and double-click `index.html`—no local server required:
 
 - **Lazy full-depth tree:** Starts clean with Domains open and Topics collapsed. JavaScript renders deeper subfolders on demand as you expand or search (configurable up to `explorer_max_depth=6`).
-- **Integrated Markdown reader:** Opening a Level-3+ folder shows its files plus its `README.md` rendered inline (GitHub-style), followed by **Links to & Backlinks**. Click any `.md` file for full view—frontmatter chips, headings, tables, checklists, callouts, code blocks with *Copy*, and internal `.md` links that stay inside the viewer.
+- **Integrated Markdown reader:** Opening a Level-3+ folder shows its files plus its `README.md` rendered inline (GitHub-style), followed by **Links to & Backlinks** (computed offline from `memtree-docs.js`). Click any `.md` file for full view—frontmatter chips, headings, tables, checklists, callouts, code blocks with *Copy*, clearly highlighted links (including inline-code links and `↗` markers for external URLs), and internal `.md` links that stay inside the viewer.
 - **Offline-first (`file://` ready):** Notes are bundled in `memtree-docs.js` with per-file (`embed_max_kb=150`) and total (`embed_total_max_mb=4`) size caps so large vaults stay snappy. When served over HTTP, `fetch()` handles any extra files dynamically.
 - **Media & file browsing:** Images preview inline; PDFs, HTML, scripts, and other assets show extension badges and open directly.
-- **Instant search & themes:** Press `/` to filter folders, descriptions, and filenames; filter by status or anomalies; toggle light/dark mode (saved locally).
+- **Instant search & warm themes:** Press `/` to filter folders, descriptions, and filenames; filter by status or anomalies; toggle between warm paper-style **☀ Light** and **☾ Dark** mode (saved locally in `localStorage`).
 
 ---
 
@@ -157,7 +157,7 @@ ignore_missing_meta_dirs=
 | `embed_max_kb` | `150` | Max size per Markdown note bundled into `memtree-docs.js` for offline `file://` viewing |
 | `embed_total_max_mb` | `4` | Total size cap for `memtree-docs.js` (priority goes to active docs and Levels 1–3) |
 | `exclude_dirs` | `.git,.github,.worktrees` | Root directories completely hidden from `index.md`, `index.html`, and all checks |
-| `browse_dirs` | *(empty)* | Externally managed root directories (e.g. `backlog`, `site`) shown and readable in `index.html`, but exempt from `index.md` and lint errors |
+| `browse_dirs` | *(empty)* | Externally managed root directories (e.g. `backlog`, `site`) shown and readable in `index.html` (empty subdirectories are skipped to match Git clones), but exempt from `index.md` and lint errors |
 | `allow_files_dirs` | *(empty)* | Governed paths (exact path or subtree) allowed to hold content files at Levels 1–2 without `CONTENT_AT_LEVEL_*` errors |
 | `ignore_missing_meta_dirs` | *(empty)* | Governed paths (exact path or subtree) exempt from `MISSING_META` / `EMPTY_META` errors |
 

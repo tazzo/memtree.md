@@ -67,7 +67,7 @@ embed_total_max_mb=4
 | `language` | `en` | Preferred language for vault content, `META.md`, logs, `STATE.md`, and `SUMMARY.md` |
 | `ops_dir` | `tech/ops` | Relative path to the `ops` topic containing `rules/` and `memory/` |
 | `exclude_dirs` | `.git,.github,.worktrees` | Comma-separated root-relative directory names completely skipped by `indexer.sh` |
-| `browse_dirs` | *(empty)* | Comma-separated externally managed root directories (e.g. `backlog`) shown and readable in `index.html`, but exempt from `META.md` / Level 1–2 lint |
+| `browse_dirs` | *(empty)* | Comma-separated externally managed root directories (e.g. `backlog`) shown and readable in `index.html`, exempt from `META.md` / Level 1–2 lint; empty subdirectories are skipped automatically so the tree matches Git clones |
 | `allow_files_dirs` | *(empty)* | Comma-separated governed paths (matches exact path or subtree) allowed to hold content files at Levels 1–2 without triggering `CONTENT_AT_LEVEL_*` |
 | `ignore_missing_meta_dirs` | *(empty)* | Comma-separated governed paths (matches exact path or subtree) exempt from `MISSING_META` / `EMPTY_META` errors |
 | `compaction_days` | `14` | Age threshold (days) for daily log compaction reminders |
