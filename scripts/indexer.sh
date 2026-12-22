@@ -757,7 +757,31 @@ total_md_count=$((md_count + root_md_count))
     .md-body li.task-item input[type="checkbox"] { margin-top: 5px; accent-color: var(--accent); }
     .md-body hr { border: none; border-top: 1px solid var(--border); margin: 1.8em 0; }
     .md-body strong { color: var(--text); font-weight: 650; }
+    .md-body a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+      text-underline-offset: 2px;
+      text-decoration-thickness: 1px;
+    }
+    .md-body a:hover {
+      text-decoration-color: var(--accent);
+    }
+    .md-body a[target="_blank"]::after {
+      content: "\2197";
+      font-size: 0.78em;
+      margin-left: 2px;
+      opacity: 0.75;
+    }
     .md-body code { font-family: var(--mono); font-size: 0.87em; background: var(--code-bg); border: 1px solid var(--border); padding: 1px 5px; border-radius: 5px; color: var(--text); }
+    .md-body a code {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+    .md-body a:hover code {
+      border-color: var(--accent);
+    }
     .code-block { margin: 0 0 1.2em; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--code-bg); overflow: hidden; }
     .code-head {
       display: flex; align-items: center; justify-content: space-between; padding: 5px 12px;
