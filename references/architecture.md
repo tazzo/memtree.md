@@ -67,5 +67,16 @@ compaction_days=14
 Inside `<ops_dir>/memory/`:
 - **`STATE.md`**: Current facts and active priorities only. Updated in place; not a chronological log.
 - **`logs/YYYY-MM-DD-<agent>.md`**: Short-term chronological notes, one file per agent per day.
-- **`SUMMARY.md`**: Rolling history. Logs older than `compaction_days` are appended as 1–2 concise summary lines per file, then removed from `logs/` (Git preserves full history).
-- **`archive/`**: Overflow destination when `SUMMARY.md` exceeds ~60 lines (oldest tail moved here).
+- **`SUMMARY.md`**: Rolling history. Logs older than `compaction_days` are appended as 1–2 concise summary lines per file. Inside a Git repo, compacted logs are deleted from `logs/` (Git preserves full history). **Without Git, move them to `archive/` instead of deleting them.**
+- **`archive/`**: Overflow destination when `SUMMARY.md` exceeds ~60 lines (oldest tail moved here), and safe destination for compacted logs when Git is not present.
+
+## 6. Cross-Harness Pointer Files
+
+Every initialized vault creates one source of truth (`AGENTS.md`) plus thin pointer files so different AI coding assistants pick up the same rules automatically without duplication:
+
+| File | Read by |
+| --- | --- |
+| `AGENTS.md` | Codex, Cursor, OpenCode, Windsurf, and any `agents.md`-compatible agent |
+| `CLAUDE.md` (`@AGENTS.md`) | Claude Code (native import) |
+| `GEMINI.md` | Gemini CLI and Antigravity |
+| `.github/copilot-instructions.md` | GitHub Copilot / VS Code |

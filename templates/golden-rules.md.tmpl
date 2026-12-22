@@ -20,7 +20,7 @@ These are the baseline operating rules for humans and AI agents working in this 
 ## 3. Memory & Continuity
 - **Per-Agent Logs:** Write daily activity to `{{OPS_DIR}}/memory/logs/YYYY-MM-DD-<agent>.md` using your lowercase `kebab-case` agent slug.
 - **Single Shared State:** Keep `{{OPS_DIR}}/memory/STATE.md` concise and accurate—current facts only, not a changelog.
-- **14-Day Compaction:** Compact logs older than `{{COMPACTION_DAYS}}` days into 1–2 summary lines inside `{{OPS_DIR}}/memory/SUMMARY.md`, then delete the compacted log file (Git preserves history). Move the oldest tail of `SUMMARY.md` to `{{OPS_DIR}}/memory/archive/` when it exceeds ~60 lines.
+- **14-Day Compaction:** Compact logs older than `{{COMPACTION_DAYS}}` days into 1–2 summary lines inside `{{OPS_DIR}}/memory/SUMMARY.md`. Delete compacted logs **only when inside a Git repository** (Git preserves history); without Git, move them to `{{OPS_DIR}}/memory/archive/` instead. Move the oldest tail of `SUMMARY.md` to `{{OPS_DIR}}/memory/archive/` when it exceeds ~60 lines.
 
 ## 4. Communication
 - **Concise, High-Level First:** Lead with outcomes, decisions, and next steps. Avoid dumping low-level noise (commit SHAs, long logs, plumbing details) unless asked or needed to fix a blocker.

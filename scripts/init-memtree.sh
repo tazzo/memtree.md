@@ -16,6 +16,7 @@ COMPACTION_DAYS="14"
 VAULT_TITLE=""
 ADOPT=0
 DRY_RUN=0
+GIT_INIT=0
 
 usage() {
   cat <<'EOF'
@@ -38,6 +39,7 @@ Options:
   --compaction-days N     Days before daily logs trigger compaction reminder (default: 14)
   --adopt                 Non-destructive mode: add missing scripts/config/META templates
                           without overwriting existing AGENTS.md, STATE.md, or user files
+  --git-init              Initialize a local Git repository if git is installed and no repo exists yet
   --dry-run               Print planned actions without writing files
   -h, --help              Show this help message
 EOF
@@ -80,6 +82,8 @@ while [[ $# -gt 0 ]]; do
       COMPACTION_DAYS="$2"; shift 2 ;;
     --adopt)
       ADOPT=1; shift ;;
+    --git-init)
+      GIT_INIT=1; shift ;;
     --dry-run)
       DRY_RUN=1; shift ;;
     -h|--help)
@@ -272,6 +276,9 @@ fi
 write_file_safe "${TARGET_DIR}/.memtree.conf" "# memtree.md configuration (plain key=value; never executed as shell code)"$'\n'"vault_title=${VAULT_TITLE}"$'\n'"language=${VAULT_LANG}"$'\n'"ops_dir=${OPS_DIR}"$'\n'"exclude_dirs=${EXCLUDES_CSV}"$'\n'"compaction_days=${COMPACTION_DAYS}"$'\n'
 write_file_safe "${TARGET_DIR}/.gitignore" "$(cat "${TEMPLATES_SRC}/gitignore.tmpl")"$'\n'
 write_file_safe "${TARGET_DIR}/AGENTS.md" "$(render_template "${TEMPLATES_SRC}/AGENTS.md.tmpl")"
+write_file_safe "${TARGET_DIR}/CLAUDE.md" $'@AGENTS.md\n'
+write_file_safe "${TARGET_DIR}/GEMINI.md" $'Read and follow [AGENTS.md](AGENTS.md) as the single source of truth for this vault.\n'
+write_file_safe "${TARGET_DIR}/.github/copilot-instructions.md" $'# Copilot Instructions\n\nRead and follow [AGENTS.md](../AGENTS.md) as the single source of truth for this vault.\n'
 write_file_safe "${TARGET_DIR}/${OPS_DIR}/rules/golden-rules.md" "$(render_template "${TEMPLATES_SRC}/golden-rules.md.tmpl")"
 write_file_safe "${TARGET_DIR}/${OPS_DIR}/memory/STATE.md" "$(render_template "${TEMPLATES_SRC}/STATE.md.tmpl")"
 write_file_safe "${TARGET_DIR}/${OPS_DIR}/memory/SUMMARY.md" "$(render_template "${TEMPLATES_SRC}/SUMMARY.md.tmpl")"
@@ -294,6 +301,34 @@ if [[ "$DRY_RUN" -eq 0 ]]; then
   (cd "$TARGET_DIR" && ./indexer.sh)
   (cd "$TARGET_DIR" && ./check-links.sh)
   (cd "$TARGET_DIR" && ./graph.sh)
+
+  # 6. Check Git availability, repository status, and remote backup
+  printf '\nGit status:\n'
+  if ! command -v git >/dev/null 2>&1; then
+    printf '  [warn] git is not installed. History is not versioned.\n'
+    printf '         During 14-day compaction, move old logs to %s/memory/archive/ instead of deleting them.\n' "$OPS_DIR"
+  else
+    if git -C "$TARGET_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+      remotes="$(git -C "$TARGET_DIR" remote 2>/dev/null || true)"
+      if [[ -n "$remotes" ]]; then
+        printf '  [ok]   Git repository detected with remote(s): %s\n' "$(printf '%s' "$remotes" | tr '\n' ' ' | sed 's/ $//')"
+      else
+        printf '  [warn] Local Git repository detected, but NO online remote is configured.\n'
+        printf '         Your history is kept locally, but losing this machine/disk will lose it too.\n'
+        printf '         Tip: add a remote later with: git remote add origin <url> && git push -u origin main\n'
+      fi
+    elif [[ "$GIT_INIT" -eq 1 ]]; then
+      git -C "$TARGET_DIR" init -b main >/dev/null 2>&1 || git -C "$TARGET_DIR" init >/dev/null
+      printf '  [init] Initialized local Git repository (no online remote yet).\n'
+      printf '         Warning: without an online remote, losing this machine/disk will also lose your history.\n'
+      printf '         Tip: commit locally now, then connect a remote (GitHub/GitLab/Gitea) when ready.\n'
+    else
+      printf '  [warn] git is installed, but this folder is not a Git repository yet.\n'
+      printf '         Re-run with --git-init (or run `git init -b main`) to track history safely.\n'
+      printf '         Without Git, move logs older than %s days to %s/memory/archive/ instead of deleting them.\n' "$COMPACTION_DAYS" "$OPS_DIR"
+    fi
+  fi
+
   printf '\nDone. Open AGENTS.md or index.html to explore your vault.\n'
 else
   printf '\nDry-run complete. No files were written.\n'

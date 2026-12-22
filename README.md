@@ -6,8 +6,12 @@ Inspired by the clarity of Johnny Decimal—without the 10-slot numeric ceiling�
 
 ```text
 <vault>/
-├── .memtree.conf            # Optional tiny config (domains, ops dir, exclusions)
-├── AGENTS.md                # Mandatory boot order and operating rules
+├── .memtree.conf            # Optional tiny config (language, domains, ops dir, exclusions)
+├── AGENTS.md                # Single source of truth for agents (boot order & rules)
+├── CLAUDE.md                # Thin pointer (@AGENTS.md) for Claude Code
+├── GEMINI.md                # Thin pointer for Gemini CLI / Antigravity
+├── .github/
+│   └── copilot-instructions.md  # Thin pointer for GitHub Copilot / VS Code
 ├── index.md / index.html    # Generated deterministically by ./indexer.sh
 ├── graph.html               # Generated optionally by ./graph.sh
 ├── life/                    # Level 1 — Domain   (META.md only)
@@ -69,7 +73,7 @@ Open your AI agent inside any folder and simply say:
 
 > **`init`** (or *"initialize this folder with memtree"*)
 
-- **If the folder is empty:** the agent explains the structure in a few lines, asks your **preferred vault language**, proposes the four default domains (`life/`, `work/`, `learning/`, `tech/`) for you to customize, creates the skeleton + scripts, and asks what you want to start with.
+- **If the folder is empty:** the agent explains the structure in a few lines, asks your **preferred vault language**, proposes the four default domains (`life/`, `work/`, `learning/`, `tech/`) for you to customize, checks **Git / online remote backup** (offering local-only commits with a backup warning, or safe `archive/` compaction if Git is absent), creates the skeleton + scripts + cross-harness pointer files, and asks what you want to start with.
 - **If the folder already has files:** the agent **never moves anything automatically**. It asks whether you want a read-only scan and proposes a `old path -> new path` reorganization table for your approval first.
 
 **Or run the initializer directly from your terminal:**
@@ -81,8 +85,8 @@ bash ~/.agents/skills/memtree/scripts/init-memtree.sh --target ./my-vault
 Common options:
 
 ```bash
-# Custom language, domains (ops defaults to tech/ops, or first domain if tech is absent)
-bash scripts/init-memtree.sh --target ./my-vault --language it --domains "personal,work,projects" --ops-domain personal --agent laptop-claude
+# Custom language, domains, and initialize a local Git repo
+bash scripts/init-memtree.sh --target ./my-vault --language it --domains "personal,work,projects" --ops-domain personal --agent laptop-claude --git-init
 
 # Preview without writing any files
 bash scripts/init-memtree.sh --target ./my-vault --dry-run
@@ -114,10 +118,30 @@ bash scripts/init-memtree.sh --target ./existing-vault --adopt --exclude "backlo
 
 ---
 
+## Works With Every Major Agent Harness
+
+`memtree.md` follows both the open [Agent Skills](https://agentskills.io) format (`SKILL.md` at repository root) and the [`AGENTS.md`](https://agents.md) single-source-of-truth convention (the same pattern popularized by projects like `Backlog.md`).
+
+Every initialized vault generates one rules file (`AGENTS.md`) plus thin pointers—never duplicating rules across files:
+
+| File | Read by |
+| --- | --- |
+| `AGENTS.md` | Codex, Cursor, OpenCode, Windsurf, and any `agents.md`-compatible tool |
+| `CLAUDE.md` (`@AGENTS.md`) | Claude Code (native import) |
+| `GEMINI.md` | Gemini CLI and Antigravity |
+| `.github/copilot-instructions.md` | GitHub Copilot / VS Code |
+
+---
+
 ## Repository Layout
 
 ```text
 memtree.md/
+├── AGENTS.md                   # Contributor/agent rules for this repo
+├── CLAUDE.md                   # Thin pointer (@AGENTS.md)
+├── GEMINI.md                   # Thin pointer to AGENTS.md
+├── .github/
+│   └── copilot-instructions.md # Thin pointer to AGENTS.md
 ├── SKILL.md                    # Agent Skills entry point (read by AI harnesses)
 ├── scripts/
 │   ├── init-memtree.sh         # Vault initializer & non-destructive adopter

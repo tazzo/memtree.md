@@ -2,6 +2,17 @@
 
 `memtree.md` is designed so multiple agents on different machines can share one Git repository with minimal friction.
 
+## 0. Git Presence & Backup Modes
+
+During `init`, check whether `git` is installed, whether the folder is a Git repository, and whether an online remote is configured:
+
+| State | Behavior |
+| --- | --- |
+| **Git repo + online remote** | Recommended. Use `pull --rebase --autostash`, commit, and push so history is backed up and shared across machines. |
+| **Git repo, local-only (no remote)** | Works fine for single-machine history via local commits. **Warn the user clearly** that without an online remote (GitHub, GitLab, Gitea, etc.), losing the machine or disk also loses the history. |
+| **`git` installed, not a repo yet** | Offer to run `git init -b main` (`--git-init`) and optionally attach a remote. |
+| **`git` not installed** | Works safely without versioning, **but never delete logs older than `compaction_days` during compaction**—move them into `<ops_dir>/memory/archive/` instead. |
+
 ## 1. Agent Identity Slug
 - Every agent resolves its lowercase `kebab-case` name from the `AGENT_NAME` environment variable or its runtime context (e.g., `claude`, `codex`, `workstation`, `laptop-agent`, `research-bot`).
 - If the name is genuinely unknown on first run, **ask the user before writing the first daily log**.
