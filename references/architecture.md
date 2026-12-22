@@ -61,6 +61,7 @@ compaction_days=14
 | `ops_dir` | `tech/ops` | Relative path to the `ops` topic containing `rules/` and `memory/` |
 | `exclude_dirs` | `.git,.github,.worktrees` | Comma-separated root-relative directory names excluded from `indexer.sh` (e.g. `backlog`, `site`) |
 | `compaction_days` | `14` | Age threshold (days) for daily log compaction reminders |
+| `embed_max_kb` | `150` | Max size per Markdown note bundled into `memtree-docs.js` for offline `file://` preview |
 
 ## 5. Memory Lifecycle & Compaction
 
