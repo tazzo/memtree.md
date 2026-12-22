@@ -15,7 +15,7 @@ Inspect:
 
 ## Step 3 — Draft a Concise Proposal
 Present:
-1. **Preferred language** for the vault (e.g., `en`, `it`, `es`, `fr`, `de`).
+1. **Vault title & preferred language** (default title: folder name; default language: `en`).
 2. **Proposed Level 1 Domains** (e.g., `life/`, `work/`, `learning/`, `tech/` — tailored to what is actually in the folder, omitting empty domains).
 3. **Ops location** (e.g., `tech/ops/` or `<domain>/ops/`).
 4. **Mapping table** (`old path -> new path`, lowercase `kebab-case`, noting where loose files move to Level 3).
@@ -29,7 +29,7 @@ Only after approval:
 1. **Use `git mv`** whenever inside a Git repository (use a temporary name for case-only renames on case-insensitive filesystems, e.g., `Docs` → `_tmp_docs` → `docs`).
 2. **Adopt `memtree` tooling** without overwriting existing content:
    ```bash
-   bash "<skill_dir>/scripts/init-memtree.sh" --target "." --adopt --language "<lang>" --domains "<d1,d2,...>" --ops-domain "<ops>" --exclude "<sys_dirs>"
+   bash "<skill_dir>/scripts/init-memtree.sh" --target "." --adopt --title "<vault-title>" --language "<lang>" --domains "<d1,d2,...>" --ops-domain "<ops>" --exclude "<sys_dirs>"
    ```
 3. **Add `META.md`** to every Level 1–3 directory.
 4. **Rewrite internal relative Markdown links** in active files (leave historical archives untouched).

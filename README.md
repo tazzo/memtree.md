@@ -73,7 +73,7 @@ Open your AI agent inside any folder and simply say:
 
 > **`init`** (or *"initialize this folder with memtree"*)
 
-- **If the folder is empty:** the agent explains the structure in a few lines, asks your **preferred vault language**, proposes the four default domains (`life/`, `work/`, `learning/`, `tech/`) for you to customize, checks **Git / online remote backup** (offering local-only commits with a backup warning, or safe `archive/` compaction if Git is absent), creates the skeleton + scripts + cross-harness pointer files, and asks what you want to start with.
+- **If the folder is empty:** the agent explains the structure in a few lines, asks your **vault title** and **preferred language**, proposes the four default domains (`life/`, `work/`, `learning/`, `tech/`) for you to customize, checks **Git / online remote backup** (offering local-only commits with a backup warning, or safe `archive/` compaction if Git is absent), creates the skeleton + scripts + cross-harness pointer files, and asks what you want to start with.
 - **If the folder already has files:** the agent **never moves anything automatically**. It asks whether you want a read-only scan and proposes a `old path -> new path` reorganization table for your approval first.
 
 **Or run the initializer directly from your terminal:**
@@ -85,8 +85,8 @@ bash ~/.agents/skills/memtree/scripts/init-memtree.sh --target ./my-vault
 Common options:
 
 ```bash
-# Custom language, domains, and initialize a local Git repo
-bash scripts/init-memtree.sh --target ./my-vault --language it --domains "personal,work,projects" --ops-domain personal --agent laptop-claude --git-init
+# Custom title, language, domains, and initialize a local Git repo
+bash scripts/init-memtree.sh --target ./my-vault --title "My Vault" --language it --domains "personal,work,projects" --ops-domain personal --agent laptop-claude --git-init
 
 # Preview without writing any files
 bash scripts/init-memtree.sh --target ./my-vault --dry-run

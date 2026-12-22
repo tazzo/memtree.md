@@ -36,6 +36,7 @@ Follow these steps strictly:
 1. **Give a concise overview (4–5 lines max):**
    Explain that `memtree.md` organizes memory into three fixed lowercase `kebab-case` levels (`<domain>/<topic>/<item>/`), with metadata-only Levels 1–2 (`META.md`), free structure inside Level 3+, a shared `STATE.md`, conflict-free per-agent daily logs, and a 14-day compaction workflow into `SUMMARY.md`.
 2. **Ask briefly before creating files:**
+   - **Vault title:** What name should appear in `AGENTS.md`, `STATE.md`, `index.md`, `index.html`, and `graph.html`? Default is the folder basename (e.g., `my-vault`, `notes`, `brain`).
    - **Preferred language:** Which language should be used for writing and maintaining this vault (notes, `META.md`, logs, `STATE.md`, `SUMMARY.md`)? Default is English (`en`), or any language the user prefers. Switch to that language for the rest of onboarding.
    - **Domains (Level 1):** Propose the four defaults — `life/`, `work/`, `learning/`, `tech/` — and invite the user to keep, rename, remove, or add domains. Default ops location is `tech/ops/` (or `<first-domain>/ops/` if `tech/` is removed).
    - **Git & remote backup:**
@@ -47,6 +48,7 @@ Follow these steps strictly:
    ```bash
    bash "<skill_dir>/scripts/init-memtree.sh" \
      --target "." \
+     --title "<vault-title>" \
      --language "<lang>" \
      --domains "life,work,learning,tech" \
      --ops-domain "tech" \
@@ -62,7 +64,7 @@ Follow these steps strictly:
 
 **NEVER move, rename, or delete existing files without explicit user approval.**
 
-1. Ask whether the user wants a **read-only scan** to propose a `memtree.md` layout for the folder, confirm their **preferred vault language**, and report the Git/remote status.
+1. Ask whether the user wants a **read-only scan** to propose a `memtree.md` layout for the folder, confirm their **vault title** (default: folder name) and **preferred vault language**, and report the Git/remote status.
 2. Once approved, read `references/migration-guide.md` and run a read-only inspection (top-level entries, depth, file counts, existing `AGENTS.md`/`CLAUDE.md`/`GEMINI.md`/`README.md`, and system exceptions like `.github/`, `backlog/`, `node_modules/`).
 3. Present a concise proposal:
    - Preferred language and Git sync plan (existing remote, local-only with warning, or no Git).
