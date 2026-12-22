@@ -19,6 +19,7 @@ Why no numeric limits (unlike strict Johnny Decimal)?
 - Humans and agents can add topics or items freely without renumbering old links.
 - Lowercase `kebab-case` stays URL-safe, shell-safe, and case-collision-free across Linux, macOS, and Windows.
 - Levels 1–2 remain tiny metadata routers so agents can scan `index.md` quickly without flooding context.
+- **Level-3 entry points:** Each `Item` should include a concise `README.md` summarizing purpose, current status, and key files (shown inline by `index.html`). When an item grows deep or complex, maintain a local `INDEX.md` inside it.
 
 ## 2. Direct Placement & Lifecycle Status
 

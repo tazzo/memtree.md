@@ -93,6 +93,7 @@ Follow these steps strictly:
 
 ### Rules You Must Maintain
 - **Levels 1–2 hold metadata only** (`META.md`, optional `index.md`/`INDEX.md`). All content lives at Level 3 (`<domain>/<topic>/<item>/`) or deeper, where internal layout is completely free.
+- **Level-3 entry points:** Always give each Level-3 `Item` a concise `README.md` summarizing purpose, status, and key links (`index.html` renders it inline when opening the folder). If an item grows deep or complex, add a local `INDEX.md` inside it to map its subfolders.
 - **Lowercase `kebab-case`** for all folders at Levels 1–3.
 - **Vault language:** Follow `language` in `.memtree.conf` / `golden-rules.md` consistently across notes, `META.md`, logs, `STATE.md`, and `SUMMARY.md`.
 - **New Level 1–3 directory?** Create its `META.md` immediately and run `./indexer.sh`.

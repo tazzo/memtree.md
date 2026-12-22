@@ -48,7 +48,7 @@ Every vault organizes knowledge into three fixed lowercase `kebab-case` levels:
 ```
 
 - **Levels 1–2 (`Domain / Topic`)** hold only `META.md` (and optional `index.md`/`INDEX.md`). Agents scan `index.md` in one read instead of drowning in hundreds of files.
-- **Level 3 (`Item`) and deeper** hold all real content, assets, and subfolders—organized however works best for the topic.
+- **Level 3 (`Item`) and deeper** hold all real content, assets, and subfolders—organized however works best for the topic. Give each item a concise `README.md` (displayed inline in `index.html`), and add a local `INDEX.md` whenever an item grows deep or complex.
 - **Direct placement.** Every new note goes straight into its `<domain>/<topic>/<item>/` home, so `grep`, `rg`, editors, and agents always know where to look.
 - **Optional status metadata.** Any Level-3 `META.md` can declare `status: active`, `paused`, `archived`, or `reference` in YAML frontmatter.
 
@@ -65,7 +65,7 @@ When multiple agents or machines share one vault:
 Run `./indexer.sh` and double-click `index.html`—no local server required:
 
 - **Lazy full-depth tree:** Starts clean with Domains open and Topics collapsed. JavaScript renders deeper subfolders on demand as you expand or search (configurable up to `explorer_max_depth=6`).
-- **Integrated Markdown reader:** Click any `.md` file to read it rendered right inside the explorer—frontmatter chips, headings, tables, checklists, callouts, syntax-safe code blocks with *Copy*, and internal `.md` links that stay inside the viewer.
+- **Integrated Markdown reader:** Opening a Level-3+ folder shows its files plus its `README.md` rendered inline (GitHub-style). Click any `.md` file for full view—frontmatter chips, headings, tables, checklists, callouts, code blocks with *Copy*, and internal `.md` links that stay inside the viewer.
 - **Offline-first (`file://` ready):** Notes are bundled in `memtree-docs.js` with per-file (`embed_max_kb=150`) and total (`embed_total_max_mb=4`) size caps so large vaults stay snappy. When served over HTTP, `fetch()` handles any extra files dynamically.
 - **Media & file browsing:** Images preview inline; PDFs, HTML, scripts, and other assets show extension badges and open directly.
 - **Instant search & themes:** Press `/` to filter folders, descriptions, and filenames; filter by status or anomalies; toggle light/dark mode (saved locally).
