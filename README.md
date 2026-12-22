@@ -101,7 +101,7 @@ bash scripts/init-memtree.sh --target ./existing-vault --adopt --exclude "backlo
 
 | Script | Purpose | Output |
 | --- | --- | --- |
-| `./indexer.sh` | Scans Levels 1–3, checks `META.md`, flags stray files at Levels 1–2, reads optional `status:`, flags logs > 14 days, and bundles Markdown notes for offline viewing | `index.md`, `index.html`, `memtree-docs.js`, `.index-timestamp`, `indexer-errors.log` |
+| `./indexer.sh` | Enforces Levels 1–3 (`META.md`, stray files, `status:`, logs > 14d) in `index.md`, and builds a lazy full-depth explorer (up to `explorer_max_depth=6`) + offline Markdown/image viewer | `index.md`, `index.html`, `memtree-docs.js`, `.index-timestamp`, `indexer-errors.log` |
 | `./check-links.sh` | Validates relative Markdown links across active files and suggests moved-file candidates | `link-errors.log` (exit `1` on errors) |
 | `./graph.sh` | Generates a self-contained interactive knowledge graph from active Markdown links | `graph.html` |
 

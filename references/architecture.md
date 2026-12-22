@@ -61,7 +61,9 @@ compaction_days=14
 | `ops_dir` | `tech/ops` | Relative path to the `ops` topic containing `rules/` and `memory/` |
 | `exclude_dirs` | `.git,.github,.worktrees` | Comma-separated root-relative directory names excluded from `indexer.sh` (e.g. `backlog`, `site`) |
 | `compaction_days` | `14` | Age threshold (days) for daily log compaction reminders |
+| `explorer_max_depth` | `6` | Max folder depth included in the lazy-rendered `index.html` explorer (`index.md` & `META.md` checks always stay at Levels 1–3) |
 | `embed_max_kb` | `150` | Max size per Markdown note bundled into `memtree-docs.js` for offline `file://` preview |
+| `embed_total_max_mb` | `4` | Total size cap for the offline `memtree-docs.js` Markdown bundle |
 
 ## 5. Memory Lifecycle & Compaction
 
