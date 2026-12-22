@@ -2,7 +2,9 @@
 
 **Just a folder. Plain Markdown, Git, and pure Bash—and it works.**
 
-`memtree.md` is an open Agent Skill and directory standard that turns any folder into a clean, durable memory vault for humans and AI agents. Inspired by the clarity of Johnny Decimal—without numeric limits—it gives every note a predictable place, keeps agent startup context lean, and ships with a polished offline browser explorer and Markdown reader.
+[Documentation & interactive preview → **memtree.tazlab.net**](https://memtree.tazlab.net)
+
+`memtree.md` is an open Agent Skill and directory standard that turns any folder into a clean, durable memory vault for humans and AI agents. Inspired by the clarity of [Johnny.Decimal](https://johnnydecimal.com/) (by **Johnny Noble**)—without numeric limits—it gives every note a predictable place, keeps agent startup context lean, and ships with a polished offline browser explorer and Markdown reader.
 
 **Zero runtime dependencies.** No Python, no Node.js, no database, no vector store, no background server, no build step. Just files in a folder and standard Bash scripts.
 
@@ -218,12 +220,15 @@ memtree.md/
 
 ## Roadmap
 
-- Dedicated documentation website inspired by the clarity of Johnny Decimal (interactive demo vault, copy-paste setup, migration examples).
 - Optional starter templates for common workflows (personal PKM, solo developer, multi-agent team).
 - Automated CI matrix covering Bash 4/5 and macOS BSD utilities.
 
+Documentation website is live at [memtree.tazlab.net](https://memtree.tazlab.net) ([source](https://github.com/tazzo/memtree.tazlab.net)).
+
 ---
 
-## License
+## Credits & License
+
+Warmly inspired by [Johnny.Decimal](https://johnnydecimal.com/), created by **Johnny Noble**.
 
 [MIT](LICENSE) — created by [tazzo](https://github.com/tazzo).
