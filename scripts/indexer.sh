@@ -1564,6 +1564,69 @@ HTML_TOP
         if (kids.length === 0 && files.length === 0 && others.length === 0) {
           mainEl.appendChild(el("div", { class: "footer-note" }, "Empty folder."));
         }
+
+        // GitHub-style inline README preview directly inside Level 3+ folder views
+        if (n.depth >= 3 && files.length > 0) {
+          const readmeName = files.find(f => f.toLowerCase() === "readme.md");
+          if (readmeName) {
+            const readmePath = `${n.path}/${readmeName}`;
+            const sectionTitle = el("div", { class: "section-title", style: "display:flex;align-items:center;justify-content:space-between;gap:8px;" },
+              el("span", null, readmeName),
+              el("span", { style: "display:flex;gap:6px;" },
+                el("button", { class: "btn", style: "padding:3px 9px;font-size:11.5px;text-transform:none;letter-spacing:0;", type: "button", onclick: () => openDoc(readmePath) }, "Full view")
+              )
+            );
+            mainEl.appendChild(sectionTitle);
+            const readmeHolder = el("article", { class: "doc-shell" });
+            mainEl.appendChild(readmeHolder);
+
+            const renderInlineReadme = (raw) => {
+              const { fm, body } = parseFrontmatter(raw);
+              if (fm) {
+                const fmBox = el("div", { class: "fm-box" });
+                for (const [k, v] of fm) {
+                  fmBox.appendChild(el("span", { class: "fm-item" },
+                    el("span", { class: "fm-key" }, `${k}:`),
+                    el("span", { class: "fm-val" }, v)
+                  ));
+                }
+                readmeHolder.appendChild(fmBox);
+              }
+              const mdDiv = el("div", { class: "md-body" });
+              mdDiv.innerHTML = renderMarkdown(body, readmePath);
+              mdDiv.querySelectorAll("a[data-md-link]").forEach(a => {
+                a.addEventListener("click", (e) => { e.preventDefault(); openDoc(a.getAttribute("data-md-link")); });
+              });
+              mdDiv.querySelectorAll("a[data-img-link]").forEach(a => {
+                a.addEventListener("click", (e) => { e.preventDefault(); openImage(a.getAttribute("data-img-link")); });
+              });
+              mdDiv.querySelectorAll(".code-copy").forEach(btn => {
+                btn.addEventListener("click", () => {
+                  const code = btn.closest(".code-block").querySelector("code").textContent;
+                  if (navigator.clipboard) {
+                    navigator.clipboard.writeText(code).catch(() => {});
+                    btn.textContent = "Copied!";
+                    setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+                  }
+                });
+              });
+              readmeHolder.appendChild(mdDiv);
+            };
+
+            if (Object.prototype.hasOwnProperty.call(DOCS, readmePath)) {
+              renderInlineReadme(DOCS[readmePath]);
+            } else if (location.protocol === "http:" || location.protocol === "https:") {
+              readmeHolder.appendChild(el("div", { class: "muted", style: "color:var(--muted);font-size:13px;" }, "Loading README..."));
+              fetch(encodePath(readmePath))
+                .then(r => r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`)))
+                .then(txt => { readmeHolder.innerHTML = ""; if (selectedPath === n.path && !activeDocPath) renderInlineReadme(txt); })
+                .catch(() => { readmeHolder.remove(); sectionTitle.remove(); });
+            } else {
+              readmeHolder.remove();
+              sectionTitle.remove();
+            }
+          }
+        }
       }
 
       // Controls
