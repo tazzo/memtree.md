@@ -19,6 +19,8 @@ VAULT_TITLE="$(basename "$ROOT_DIR")"
 OPS_DIR="tech/ops"
 EXCLUDE_DIRS=".git,.github,.worktrees"
 BROWSE_DIRS=""
+ALLOW_FILES_DIRS=""
+IGNORE_MISSING_META_DIRS=""
 COMPACTION_DAYS="14"
 EXPLORER_MAX_DEPTH="6"
 EMBED_MAX_KB="150"
@@ -38,6 +40,8 @@ if [[ -f "$CONF_FILE" ]]; then
       ops_dir) [[ -n "$raw_v" ]] && OPS_DIR="${raw_v%/}" ;;
       exclude_dirs) EXCLUDE_DIRS="$raw_v" ;;
       browse_dirs) BROWSE_DIRS="$raw_v" ;;
+      allow_files_dirs) ALLOW_FILES_DIRS="$raw_v" ;;
+      ignore_missing_meta_dirs) IGNORE_MISSING_META_DIRS="$raw_v" ;;
       compaction_days) [[ "$raw_v" =~ ^[0-9]+$ ]] && COMPACTION_DAYS="$raw_v" ;;
       explorer_max_depth) [[ "$raw_v" =~ ^[0-9]+$ && "$raw_v" -ge 3 ]] && EXPLORER_MAX_DEPTH="$raw_v" ;;
       embed_max_kb) [[ "$raw_v" =~ ^[0-9]+$ ]] && EMBED_MAX_KB="$raw_v" ;;
@@ -208,21 +212,26 @@ format_markdown_files_cell() {
   printf '%s' "$out"
 }
 
-is_browse_dir_path() {
+path_in_csv() {
   local p="$1"
-  local b=""
-  [[ -z "$BROWSE_DIRS" ]] && return 1
-  IFS=',' read -r -a BR_ARR <<< "$BROWSE_DIRS"
-  for b in "${BR_ARR[@]}"; do
-    b="${b#"${b%%[![:space:]]*}"}"
-    b="${b%"${b##*[![:space:]]}"}"
-    b="${b#/}"; b="${b%/}"
-    [[ -z "$b" ]] && continue
-    if [[ "$p" == "$b" || "$p" == "${b}/"* ]]; then
+  local csv="$2"
+  local entry=""
+  [[ -z "$csv" ]] && return 1
+  IFS=',' read -r -a _ENTRIES <<< "$csv"
+  for entry in "${_ENTRIES[@]}"; do
+    entry="${entry#"${entry%%[![:space:]]*}"}"
+    entry="${entry%"${entry##*[![:space:]]}"}"
+    entry="${entry#/}"; entry="${entry%/}"
+    [[ -z "$entry" ]] && continue
+    if [[ "$p" == "$entry" || "$p" == "${entry}/"* ]]; then
       return 0
     fi
   done
   return 1
+}
+
+is_browse_dir_path() {
+  path_in_csv "$1" "$BROWSE_DIRS"
 }
 
 # Build dynamic find prune expression from exclude_dirs
@@ -303,8 +312,8 @@ while IFS= read -r rel_path; do
   elif [[ "$depth" -le 3 ]]; then
     l3_dir_count=$((l3_dir_count + 1))
 
-    # Enforce metadata-only Levels 1 and 2 (only META.md, index.md, INDEX.md allowed)
-    if [[ "$depth" -eq 1 || "$depth" -eq 2 ]]; then
+    # Enforce metadata-only Levels 1 and 2 (unless exempted via allow_files_dirs)
+    if [[ ( "$depth" -eq 1 || "$depth" -eq 2 ) ]] && ! path_in_csv "$rel_path" "$ALLOW_FILES_DIRS"; then
       while IFS= read -r stray; do
         stray_base="${stray##*/}"
         case "$stray_base" in
@@ -318,14 +327,22 @@ while IFS= read -r rel_path; do
       desc="$(extract_meta_description "$meta_path")"
       meta_status="$(extract_meta_status "$meta_path")"
       if [[ -z "${desc//[[:space:]]/}" ]]; then
-        desc="${dir_name} (empty META.md)"
-        add_issue "EMPTY_META" "$rel_path"
-        meta_missing=1
+        if path_in_csv "$rel_path" "$IGNORE_MISSING_META_DIRS"; then
+          desc="$dir_name"
+        else
+          desc="${dir_name} (empty META.md)"
+          add_issue "EMPTY_META" "$rel_path"
+          meta_missing=1
+        fi
       fi
     else
-      desc="${dir_name} (missing META.md)"
-      add_issue "MISSING_META" "$rel_path"
-      meta_missing=1
+      if path_in_csv "$rel_path" "$IGNORE_MISSING_META_DIRS"; then
+        desc="$dir_name"
+      else
+        desc="${dir_name} (missing META.md)"
+        add_issue "MISSING_META" "$rel_path"
+        meta_missing=1
+      fi
     fi
   else
     # Depth 4+: free internal structure, META.md optional, never flagged as an error

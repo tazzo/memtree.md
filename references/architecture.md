@@ -62,6 +62,8 @@ compaction_days=14
 | `ops_dir` | `tech/ops` | Relative path to the `ops` topic containing `rules/` and `memory/` |
 | `exclude_dirs` | `.git,.github,.worktrees` | Comma-separated root-relative directory names completely skipped by `indexer.sh` |
 | `browse_dirs` | *(empty)* | Comma-separated externally managed root directories (e.g. `backlog`) shown and readable in `index.html`, but exempt from `META.md` / Level 1–2 lint |
+| `allow_files_dirs` | *(empty)* | Comma-separated governed paths (matches exact path or subtree) allowed to hold content files at Levels 1–2 without triggering `CONTENT_AT_LEVEL_*` |
+| `ignore_missing_meta_dirs` | *(empty)* | Comma-separated governed paths (matches exact path or subtree) exempt from `MISSING_META` / `EMPTY_META` errors |
 | `compaction_days` | `14` | Age threshold (days) for daily log compaction reminders |
 | `explorer_max_depth` | `6` | Max folder depth included in the lazy-rendered `index.html` explorer (`index.md` & `META.md` checks always stay at Levels 1–3) |
 | `embed_max_kb` | `150` | Max size per Markdown note bundled into `memtree-docs.js` for offline `file://` preview |
