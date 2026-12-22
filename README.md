@@ -1,22 +1,33 @@
 # memtree.md
 
-**A simple, durable, 3-level Markdown memory structure for humans and AI agents.**
+**Just a folder. Plain Markdown, Git, and pure Bash—and it works.**
 
-Inspired by the clarity of Johnny Decimal—without the 10-slot numeric ceiling—`memtree.md` gives any folder a predictable layout that both people and AI coding agents can navigate with plain files, Git, and zero databases.
+`memtree.md` is an open Agent Skill and directory standard that turns any folder into a clean, durable memory vault for humans and AI agents. Inspired by the clarity of Johnny Decimal—without numeric limits—it gives every note a predictable place, keeps agent startup context lean, and ships with a polished offline browser explorer and Markdown reader.
+
+**Zero runtime dependencies.** No Python, no Node.js, no database, no vector store, no background server, no build step. Just files in a folder and standard Bash scripts.
+
+---
+
+## Core Design
+
+### 1. Three Predictable Levels, Free Inside
+Every vault organizes knowledge into three fixed lowercase `kebab-case` levels:
 
 ```text
 <vault>/
-├── .memtree.conf            # Optional tiny config (language, domains, ops dir, exclusions)
-├── AGENTS.md                # Single source of truth for agents (boot order & rules)
-├── CLAUDE.md                # Thin pointer (@AGENTS.md) for Claude Code
-├── GEMINI.md                # Thin pointer for Gemini CLI / Antigravity
+├── .memtree.conf                 # Plain key=value config (title, language, exclusions, depth caps)
+├── AGENTS.md                     # Single source of truth for agent boot order and rules
+├── CLAUDE.md                     # Thin pointer (@AGENTS.md) for Claude Code
+├── GEMINI.md                     # Thin pointer to AGENTS.md for Gemini CLI / Antigravity
 ├── .github/
-│   └── copilot-instructions.md  # Thin pointer for GitHub Copilot / VS Code
-├── index.md / index.html    # Generated deterministically by ./indexer.sh
-├── graph.html               # Generated optionally by ./graph.sh
-├── life/                    # Level 1 — Domain   (META.md only)
-│   └── home/                # Level 2 — Topic    (META.md only)
-│       └── maintenance/     # Level 3 — Item     (free internal structure)
+│   └── copilot-instructions.md   # Thin pointer to AGENTS.md for GitHub Copilot / VS Code
+├── index.md                      # Compact Level 1–3 map for AI agents
+├── index.html                    # Interactive lazy full-depth explorer + Markdown viewer
+├── memtree-docs.js               # Offline Markdown bundle for instant file:// reading
+├── graph.html                    # Optional interactive knowledge graph
+├── life/                         # Level 1 — Domain   (META.md only)
+│   └── home/                     # Level 2 — Topic    (META.md only)
+│       └── maintenance/          # Level 3 — Item     (free internal structure)
 ├── work/
 │   └── clients/
 │       └── acme-corp/
@@ -28,31 +39,42 @@ Inspired by the clarity of Johnny Decimal—without the 10-slot numeric ceiling�
     │   ├── rules/
     │   │   └── golden-rules.md
     │   └── memory/
-    │       ├── STATE.md     # Shared live snapshot (updated in place)
-    │       ├── SUMMARY.md   # Compacted history (logs older than 14 days)
-    │       ├── logs/        # Per-agent daily logs: YYYY-MM-DD-<agent>.md
-    │       └── archive/     # Overflow tail from SUMMARY.md
+    │       ├── STATE.md          # Shared current-state snapshot (updated in place)
+    │       ├── SUMMARY.md        # Rolling compacted summary (logs older than 14 days)
+    │       ├── logs/             # Per-agent daily logs: YYYY-MM-DD-<agent>.md
+    │       └── archive/          # Overflow tail from SUMMARY.md (and safe store without Git)
     └── projects/
         └── my-app/
 ```
 
----
+- **Levels 1–2 (`Domain / Topic`)** hold only `META.md` (and optional `index.md`/`INDEX.md`). Agents scan `index.md` in one read instead of drowning in hundreds of files.
+- **Level 3 (`Item`) and deeper** hold all real content, assets, and subfolders—organized however works best for the topic.
+- **Direct placement.** Every new note goes straight into its `<domain>/<topic>/<item>/` home, so `grep`, `rg`, editors, and agents always know where to look.
+- **Optional status metadata.** Any Level-3 `META.md` can declare `status: active`, `paused`, `archived`, or `reference` in YAML frontmatter.
 
-## Why `memtree.md`?
+### 2. Conflict-Free Multi-Agent Memory
+When multiple agents or machines share one vault:
 
-- **One pattern, zero lock-in.** Plain Markdown + Git. Works with Claude Code, Codex, OpenCode, Cursor, Gemini CLI, Antigravity, Obsidian, VS Code, or `grep`.
-- **No `inbox/` or `archive/` dumping grounds at root.** Every piece of knowledge lands directly in `<domain>/<topic>/<item>/` and stays findable forever.
-- **Metadata only at Levels 1–2.** Humans and agents scan `index.md` instead of drowning in hundreds of files on startup. Inside Level 3 (`Item`), organize freely.
-- **Conflict-free multi-agent memory.** Each agent writes its own daily log (`YYYY-MM-DD-<agent>.md`). `STATE.md` stays a single shared snapshot.
-- **Pure-Bash tooling, zero runtime dependencies.** `indexer.sh`, `check-links.sh`, and `graph.sh` require no LLM, no database, and no package manager.
-- **Self-cleaning over time.** A built-in 14-day reminder prompts agents to compact old daily logs into 1–2 summary lines inside `SUMMARY.md` while Git keeps the full history.
+- **`STATE.md`** stays a single concise snapshot of current facts and priorities.
+- **Per-agent daily logs** (`YYYY-MM-DD-<agent>.md`) let concurrent agents write on the same day without merge conflicts.
+- **Clear boot order:** `golden-rules.md` → `STATE.md` → last 2–3 days of `logs/` → `index.md` (`SUMMARY.md` and `archive/` only on demand).
+- **14-day compaction:** `./indexer.sh` flags daily logs older than `compaction_days` so they compress into 1–2 bullets inside `SUMMARY.md`. Inside Git, compacted logs leave `logs/` while Git keeps full history; without Git, they move safely into `archive/`.
+- **Git safety built into `init`:** Detects existing repos and remotes, offers `--git-init` for local-only versioning (with a clear backup reminder when no remote is attached), and gracefully protects old logs when Git is absent.
+
+### 3. Built-In Offline Explorer & Markdown Viewer
+Run `./indexer.sh` and double-click `index.html`—no local server required:
+
+- **Lazy full-depth tree:** Starts clean with Domains open and Topics collapsed. JavaScript renders deeper subfolders on demand as you expand or search (configurable up to `explorer_max_depth=6`).
+- **Integrated Markdown reader:** Click any `.md` file to read it rendered right inside the explorer—frontmatter chips, headings, tables, checklists, callouts, syntax-safe code blocks with *Copy*, and internal `.md` links that stay inside the viewer.
+- **Offline-first (`file://` ready):** Notes are bundled in `memtree-docs.js` with per-file (`embed_max_kb=150`) and total (`embed_total_max_mb=4`) size caps so large vaults stay snappy. When served over HTTP, `fetch()` handles any extra files dynamically.
+- **Media & file browsing:** Images preview inline; PDFs, HTML, scripts, and other assets show extension badges and open directly.
+- **Instant search & themes:** Press `/` to filter folders, descriptions, and filenames; filter by status or anomalies; toggle light/dark mode (saved locally).
 
 ---
 
 ## Quick Start
 
-### 1. Install the Skill (one command)
-
+### 1. Install the Skill
 Using the open [Agent Skills](https://agentskills.io) CLI:
 
 ```bash
@@ -67,14 +89,13 @@ ln -s ~/.local/share/memtree.md ~/.claude/skills/memtree   # Claude Code
 # or ~/.agents/skills/memtree, ~/.codex/skills/memtree, ~/.gemini/skills/memtree
 ```
 
-### 2. Initialize a Vault
+### 2. Initialize a Folder
+Open your AI agent inside any directory and say:
 
-Open your AI agent inside any folder and simply say:
+> **`init`** *(or "set up memtree here")*
 
-> **`init`** (or *"initialize this folder with memtree"*)
-
-- **If the folder is empty:** the agent explains the structure in a few lines, asks your **vault title** and **preferred language**, proposes the four default domains (`life/`, `work/`, `learning/`, `tech/`) for you to customize, checks **Git / online remote backup** (offering local-only commits with a backup warning, or safe `archive/` compaction if Git is absent), creates the skeleton + scripts + cross-harness pointer files, and asks what you want to start with.
-- **If the folder already has files:** the agent **never moves anything automatically**. It asks whether you want a read-only scan and proposes a `old path -> new path` reorganization table for your approval first.
+- **Empty directory:** The agent briefly explains the layout, asks for your **vault title**, **preferred language**, **Level-1 domains** (defaulting to `life/`, `work/`, `learning/`, `tech/`), **Git / remote backup preference**, and **agent slug** (if unknown), then creates the vault and runs the initial checks.
+- **Existing non-empty directory:** Nothing is moved automatically. The agent asks whether to run a read-only scan and presents a clear reorganization mapping (`old path → new path`) for your approval first.
 
 **Or run the initializer directly from your terminal:**
 
@@ -85,51 +106,49 @@ bash ~/.agents/skills/memtree/scripts/init-memtree.sh --target ./my-vault
 Common options:
 
 ```bash
-# Custom title, language, domains, and initialize a local Git repo
-bash scripts/init-memtree.sh --target ./my-vault --title "My Vault" --language it --domains "personal,work,projects" --ops-domain personal --agent laptop-claude --git-init
+# Custom title, language, domains, and local Git repository
+bash scripts/init-memtree.sh \
+  --target ./my-vault \
+  --title "My Vault" \
+  --language it \
+  --domains "personal,work,projects" \
+  --ops-domain personal \
+  --agent laptop-claude \
+  --git-init
 
 # Preview without writing any files
 bash scripts/init-memtree.sh --target ./my-vault --dry-run
 
-# Add memtree scripts/config to an already-organized folder without overwriting content
-bash scripts/init-memtree.sh --target ./existing-vault --adopt --exclude "backlog,attachments"
+# Add memtree scripts/config/pointers to an existing folder without overwriting content
+bash scripts/init-memtree.sh --target ./existing-vault --adopt --exclude "tasks,site"
 ```
 
 ---
 
-## Daily Scripts (Included in Every Vault)
+## Bundled Scripts (Pure Bash, Zero External Dependencies)
 
-| Script | Purpose | Output |
+All maintenance scripts live right inside every initialized vault and rely only on Bash plus standard POSIX tools (`find`, `awk`, `sort`, `sed`, `date`):
+
+| Script | What it does | Output |
 | --- | --- | --- |
-| `./indexer.sh` | Enforces Levels 1–3 (`META.md`, stray files, `status:`, logs > 14d) in `index.md`, and builds a lazy full-depth explorer (up to `explorer_max_depth=6`) + offline Markdown/image viewer | `index.md`, `index.html`, `memtree-docs.js`, `.index-timestamp`, `indexer-errors.log` |
+| `./indexer.sh` | Checks `META.md` & Levels 1–2 cleanliness, flags logs older than `compaction_days`, updates the compact agent map, and builds the lazy full-depth explorer + offline Markdown bundle | `index.md`, `index.html`, `memtree-docs.js`, `.index-timestamp`, `indexer-errors.log` |
 | `./check-links.sh` | Validates relative Markdown links across active files and suggests moved-file candidates | `link-errors.log` (exit `1` on errors) |
-| `./graph.sh` | Generates a self-contained interactive knowledge graph from active Markdown links | `graph.html` |
-
----
-
-## Core Conventions
-
-1. **Strict 3-level top hierarchy:** `<domain>/<topic>/<item>/`, all lowercase `kebab-case`.
-2. **Metadata-only Levels 1–2:** Only `META.md` (and optional `index.md`/`INDEX.md`) allowed in `Domain/` and `Domain/Topic/`.
-3. **Free structure from Level 3 onward:** Create whatever subfolders, assets, or local indexes an `Item` needs—no `META.md` required below Level 3.
-4. **Boot order for agents:** `golden-rules.md` → `STATE.md` → recent `logs/` (2–3 days) → `index.md` (`SUMMARY.md` and `archive/` only on demand).
-5. **14-day compaction:** Logs older than 14 days compress to 1–2 bullets in `SUMMARY.md`, then leave `logs/` (Git keeps history). Past ~60 lines, `SUMMARY.md` moves its oldest tail into `archive/`.
-6. **Optional root tools stay outside:** Need a separate task tracker (like `backlog/`), CI config (`.github/`), or app folder? List it in `.memtree.conf` under `exclude_dirs`.
+| `./graph.sh` | Generates a standalone interactive knowledge graph from active Markdown links | `graph.html` |
 
 ---
 
 ## Works With Every Major Agent Harness
 
-`memtree.md` follows both the open [Agent Skills](https://agentskills.io) format (`SKILL.md` at repository root) and the [`AGENTS.md`](https://agents.md) single-source-of-truth convention (the same pattern popularized by projects like `Backlog.md`).
-
-Every initialized vault generates one rules file (`AGENTS.md`) plus thin pointers—never duplicating rules across files:
+`memtree.md` follows both the open [Agent Skills](https://agentskills.io) layout (`SKILL.md` at repository root) and the [`AGENTS.md`](https://agents.md) single-source-of-truth convention:
 
 | File | Read by |
 | --- | --- |
-| `AGENTS.md` | Codex, Cursor, OpenCode, Windsurf, and any `agents.md`-compatible tool |
+| `AGENTS.md` | Codex, Cursor, OpenCode, Windsurf, and any `agents.md`-compatible agent |
 | `CLAUDE.md` (`@AGENTS.md`) | Claude Code (native import) |
 | `GEMINI.md` | Gemini CLI and Antigravity |
 | `.github/copilot-instructions.md` | GitHub Copilot / VS Code |
+
+Rules live in **one** place (`AGENTS.md`); the other three files stay thin pointers so instructions never drift.
 
 ---
 
@@ -142,26 +161,26 @@ memtree.md/
 ├── GEMINI.md                   # Thin pointer to AGENTS.md
 ├── .github/
 │   └── copilot-instructions.md # Thin pointer to AGENTS.md
-├── SKILL.md                    # Agent Skills entry point (read by AI harnesses)
+├── SKILL.md                    # Agent Skills entry point
 ├── scripts/
 │   ├── init-memtree.sh         # Vault initializer & non-destructive adopter
-│   ├── indexer.sh              # Pure-Bash 3-level indexer
+│   ├── indexer.sh              # Pure-Bash indexer, lazy explorer & Markdown viewer
 │   ├── check-links.sh          # Pure-Bash relative link checker
 │   └── graph.sh                # Pure-Bash HTML knowledge graph generator
-├── templates/                  # Starter files rendered during initialization
+├── templates/                  # Starter templates rendered during initialization
 └── references/
-    ├── architecture.md         # Full 3-level spec, META.md, .memtree.conf
+    ├── architecture.md         # Hierarchy spec, META.md format, .memtree.conf
     ├── migration-guide.md      # Safe scan-and-propose guide for existing folders
-    └── multi-agent-sync.md     # Per-agent logs, Git sync, conflict rules
+    └── multi-agent-sync.md     # Git modes, per-agent logs, conflict rules
 ```
 
 ---
 
 ## Roadmap
 
-- Dedicated documentation website for `memtree.md` inspired by the simplicity and clarity of Johnny Decimal (interactive tree explorer, copy-paste setup, migration examples).
-- Optional example starter packs (personal PKM, solo developer, small multi-agent team).
-- Automated CI tests for Bash 4/5 and macOS compatibility.
+- Dedicated documentation website inspired by the clarity of Johnny Decimal (interactive demo vault, copy-paste setup, migration examples).
+- Optional starter templates for common workflows (personal PKM, solo developer, multi-agent team).
+- Automated CI matrix covering Bash 4/5 and macOS BSD utilities.
 
 ---
 

@@ -20,10 +20,10 @@ Why no numeric limits (unlike strict Johnny Decimal)?
 - Lowercase `kebab-case` stays URL-safe, shell-safe, and case-collision-free across Linux, macOS, and Windows.
 - Levels 1–2 remain tiny metadata routers so agents can scan `index.md` quickly without flooding context.
 
-## 2. No Top-Level `inbox/` or `archive/`
+## 2. Direct Placement & Lifecycle Status
 
-- **No `inbox/`:** New material is placed immediately into the right `<domain>/<topic>/<item>/`. If a topic does not exist yet, create it with its `META.md`.
-- **No `archive/` at root:** Completed or paused items stay in place with `status: archived` or `status: paused` in their Level-3 `META.md`. Historical compacted memory tail lives inside `<ops_dir>/memory/archive/`.
+- **Direct placement:** Every new note goes straight into its `<domain>/<topic>/<item>/` home. If a topic does not exist yet, create it with its `META.md`.
+- **In-place status:** Completed or paused items stay right where they belong with `status: archived` or `status: paused` in their Level-3 `META.md`. Compacted memory history lives inside `<ops_dir>/memory/archive/`.
 
 ## 3. `META.md` Specification
 

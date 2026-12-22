@@ -9,8 +9,9 @@ compatibility: Requires bash and standard POSIX utilities (find, awk, sort, sed,
 
 You are operating with **memtree.md**, a lightweight, Git-friendly, 3-level Markdown memory standard for humans and AI agents (`<domain>/<topic>/<item>/`).
 
-- **No database, no lock-in, no vector store required.** Plain Markdown + Git + pure-Bash scripts.
-- **No top-level `inbox/` or `archive/`.** Every new item goes directly into its `<domain>/<topic>/<item>/` home.
+- **Just a folder—zero runtime dependencies.** Plain Markdown, Git, and pure Bash (`find`, `awk`, `sort`, `sed`, `date`). No Python, no Node.js, no database, no server required.
+- **Direct 3-level placement.** Every note lands directly inside `<domain>/<topic>/<item>/`; Levels 1–2 hold metadata only, and Level 3+ stays completely free.
+- **Offline explorer included.** `./indexer.sh` generates `index.html` (lazy full-depth tree + built-in Markdown/image viewer) and `memtree-docs.js` so browsing works straight from `file://`.
 - **Single-skill structure.** Bundled scripts live in `scripts/`, starter templates in `templates/`, and detailed guides in `references/` relative to this skill directory.
 
 ---
@@ -34,7 +35,7 @@ When the user says **"init"**, **"set up memtree"**, or invokes this skill in a 
 Follow these steps strictly:
 
 1. **Give a concise overview (4–5 lines max):**
-   Explain that `memtree.md` organizes memory into three fixed lowercase `kebab-case` levels (`<domain>/<topic>/<item>/`), with metadata-only Levels 1–2 (`META.md`), free structure inside Level 3+, a shared `STATE.md`, conflict-free per-agent daily logs, and a 14-day compaction workflow into `SUMMARY.md`.
+   Explain that `memtree.md` is a plain folder with zero extra runtimes (just Markdown, Git, and Bash), organized in three fixed lowercase `kebab-case` levels (`<domain>/<topic>/<item>/`), with metadata-only Levels 1–2, free structure inside Level 3+, conflict-free per-agent logs, 14-day compaction into `SUMMARY.md`, and an offline interactive `index.html` + Markdown viewer.
 2. **Ask briefly before creating files:**
    - **Vault title:** What name should appear in `AGENTS.md`, `STATE.md`, `index.md`, `index.html`, and `graph.html`? Default is the folder basename (e.g., `my-vault`, `notes`, `brain`).
    - **Preferred language:** Which language should be used for writing and maintaining this vault (notes, `META.md`, logs, `STATE.md`, `SUMMARY.md`)? Default is English (`en`), or any language the user prefers. Switch to that language for the rest of onboarding.
