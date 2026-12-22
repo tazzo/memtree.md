@@ -532,25 +532,25 @@ total_md_count=$((md_count + root_md_count))
   <title>memtree.md — Vault Explorer</title>
   <style>
     :root {
-      --bg: #f6f7f9;
+      --bg: #f8f7f4;
       --surface: #ffffff;
-      --surface-2: #f1f3f7;
-      --surface-hover: #edf1f7;
-      --border: #e1e5ec;
-      --border-strong: #cdd4e0;
-      --text: #151921;
-      --text-2: #3d4656;
-      --muted: #6b7688;
-      --accent: #2563eb;
-      --accent-soft: #eff6ff;
+      --surface-2: #f2f0eb;
+      --surface-hover: #eae7e0;
+      --border: #e5e2da;
+      --border-strong: #d3cfc4;
+      --text: #1c1917;
+      --text-2: #3f3a36;
+      --muted: #706a62;
+      --accent: #1d4ed8;
+      --accent-soft: #eef2ff;
       --ok: #15803d;
       --ok-soft: #ecfdf3;
       --warn: #b45309;
       --warn-soft: #fffbeb;
       --err: #b91c1c;
       --err-soft: #fef2f2;
-      --code-bg: #f3f5f8;
-      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --code-bg: #f4f2ed;
+      --shadow: 0 1px 2px rgba(28, 25, 23, 0.05);
       --radius: 10px;
       --radius-sm: 7px;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -1264,13 +1264,14 @@ HTML_TOP
       }
       const themeBtn = el("button", {
         class: "icon-btn", type: "button", title: "Toggle light/dark theme",
+        "aria-label": "Toggle light/dark theme",
         onclick: () => {
           const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
           root.setAttribute("data-theme", next);
           try { localStorage.setItem("memtree-theme", next); } catch {}
-          themeBtn.textContent = next === "dark" ? "Light" : "Dark";
+          themeBtn.textContent = next === "dark" ? "\u2600 Light" : "\u263E Dark";
         }
-      }, root.getAttribute("data-theme") === "dark" ? "Light" : "Dark");
+      }, root.getAttribute("data-theme") === "dark" ? "\u2600 Light" : "\u263E Dark");
       quickNav.appendChild(themeBtn);
 
       const chipsEl = document.getElementById("status-chips");
