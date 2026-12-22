@@ -553,7 +553,11 @@ graph_json="{\"generatedAt\":\"${j_ts}\",\"root\":\"${j_root}\",\"nodes\":${node
         <span class="chip" id="detail-group"></span>
         <h2 id="detail-title"></h2>
         <code class="path-code" id="detail-id"></code>
-        <a id="detail-open" class="open-btn" href="#" target="_blank" rel="noopener">Open .md file</a>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+          <a id="detail-index" class="open-btn" style="margin:0;" href="index.html">Open in Index</a>
+          <a id="detail-folder" class="open-btn" style="margin:0;background:transparent;color:var(--text);border:1px solid var(--border);" href="index.html">Folder</a>
+          <a id="detail-open" class="open-btn" style="margin:0;background:transparent;color:var(--muted);border:1px solid var(--border);" href="#" target="_blank" rel="noopener">Raw .md</a>
+        </div>
         <div class="muted" id="detail-degree"></div>
         <div class="conn-section" id="out-section" hidden>
           <h3>Links to (<span id="out-count">0</span>)</h3>
@@ -764,11 +768,20 @@ HTML_HEAD
         document.getElementById("detail-title").textContent = d.label;
         document.getElementById("detail-id").textContent = d.id;
         document.getElementById("detail-open").href = d.href;
+        document.getElementById("detail-index").href = `index.html#doc=${encodeURIComponent(d.id)}`;
+        const folderBtn = document.getElementById("detail-folder");
+        const parentDir = d.id.includes("/") ? d.id.split("/").slice(0, -1).join("/") : "";
+        if (parentDir) {
+          folderBtn.href = `index.html#dir=${encodeURIComponent(parentDir)}`;
+          folderBtn.hidden = false;
+        } else {
+          folderBtn.hidden = true;
+        }
 
         const outs = outEdges[nodeId] || [];
         const ins = inEdges[nodeId] || [];
         document.getElementById("detail-degree").textContent =
-          `Connessioni totali: ${d.degree} (${outs.length} out, ${ins.length} in ingresso)`;
+          `Connections: ${d.degree} (${outs.length} out, ${ins.length} in)`;
 
         renderConnList("out-section", "out-count", "out-list", outs);
         renderConnList("in-section", "in-count", "in-list", ins);
@@ -788,6 +801,9 @@ HTML_HEAD
       }
 
       cy.on("tap", "node", (evt) => showDetail(evt.target.id(), cy));
+      cy.on("dbltap", "node", (evt) => {
+        window.location.href = `index.html#doc=${encodeURIComponent(evt.target.id())}`;
+      });
       cy.on("tap", (evt) => {
         if (evt.target === cy) {
           cy.elements().unselect();
@@ -812,7 +828,10 @@ HTML_HEAD
 
       applyVisibility();
       cy.layout({ name: "cose", animate: false, padding: 28 }).run();
-      if (data.root) showDetail(data.root, cy);
+      const rawHash = window.location.hash ? window.location.hash.slice(1) : "";
+      const hashNode = rawHash.startsWith("node=") ? decodeURIComponent(rawHash.slice(5)) : "";
+      if (hashNode && nodeMap[hashNode]) showDetail(hashNode, cy);
+      else if (data.root) showDetail(data.root, cy);
     })();
   </script>
 </body>

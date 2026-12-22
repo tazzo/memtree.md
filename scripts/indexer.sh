@@ -1364,6 +1364,9 @@ HTML_TOP
             parentDir && nodeMap.has(parentDir)
               ? el("button", { class: "btn", type: "button", onclick: () => selectNode(parentDir) }, "\u2190 Folder")
               : null,
+            DATA.quickLinks.some(q => q.href === "graph.html")
+              ? el("a", { class: "btn", href: `graph.html#node=${encodeURIComponent(docPath)}` }, "Graph")
+              : null,
             rawContent !== null ? toggleRawBtn : null,
             copyBtn,
             el("a", { class: "btn", href: encodePath(docPath), target: "_blank", rel: "noopener" }, "Open raw")
