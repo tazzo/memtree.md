@@ -11,6 +11,7 @@ DOMAINS_RAW="life,work,learning,tech"
 OPS_DOMAIN=""
 EXCLUDE_RAW=".git,.github,.worktrees"
 AGENT_SLUG="${AGENT_NAME:-agent}"
+VAULT_LANG="en"
 COMPACTION_DAYS="14"
 VAULT_TITLE=""
 ADOPT=0
@@ -32,6 +33,7 @@ Options:
   --title TEXT            Vault title for generated index/graph
                           (default: target folder basename)
   --agent SLUG            Agent slug for initial daily log (default: $AGENT_NAME or "agent")
+  --language LANG         Preferred vault language saved to .memtree.conf (default: en)
   --exclude LIST          Additional comma-separated root dirs excluded from indexing
   --compaction-days N     Days before daily logs trigger compaction reminder (default: 14)
   --adopt                 Non-destructive mode: add missing scripts/config/META templates
@@ -67,6 +69,9 @@ while [[ $# -gt 0 ]]; do
     --agent)
       [[ $# -lt 2 ]] && { usage >&2; exit 2; }
       AGENT_SLUG="$2"; shift 2 ;;
+    --language)
+      [[ $# -lt 2 ]] && { usage >&2; exit 2; }
+      VAULT_LANG="$2"; shift 2 ;;
     --exclude)
       [[ $# -lt 2 ]] && { usage >&2; exit 2; }
       EXCLUDE_RAW="${EXCLUDE_RAW},${2}"; shift 2 ;;
@@ -95,11 +100,13 @@ if [[ ! "$COMPACTION_DAYS" =~ ^[0-9]+$ || "$COMPACTION_DAYS" -lt 1 ]]; then
   exit 2
 fi
 
-# Sanitize agent slug gracefully
+# Sanitize agent slug and language value gracefully
 AGENT_SLUG="$(printf '%s' "$AGENT_SLUG" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9-' '-')"
 AGENT_SLUG="${AGENT_SLUG#-}"
 AGENT_SLUG="${AGENT_SLUG%-}"
 [[ -z "$AGENT_SLUG" ]] && AGENT_SLUG="agent"
+VAULT_LANG="$(printf '%s' "$VAULT_LANG" | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+[[ -z "$VAULT_LANG" ]] && VAULT_LANG="en"
 
 # Parse & validate domains
 IFS=',' read -r -a RAW_DOMAINS <<< "$DOMAINS_RAW"
@@ -202,6 +209,7 @@ render_template() {
   content="${content//\{\{COMPACTION_DAYS\}\}/$COMPACTION_DAYS}"
   content="${content//\{\{INIT_DATE\}\}/$INIT_DATE}"
   content="${content//\{\{AGENT_NAME\}\}/$AGENT_SLUG}"
+  content="${content//\{\{LANGUAGE\}\}/$VAULT_LANG}"
   content="${content//\{\{DOMAINS_INLINE\}\}/$DOMAINS_INLINE}"
   content="${content//\{\{DOMAIN_LIST\}\}/$DOMAIN_LIST_MD}"
   printf '%s\n' "$content"
@@ -237,8 +245,8 @@ copy_script() {
 }
 
 printf 'Initializing memtree.md in %s\n' "$TARGET_DIR"
-printf '  Domains: %s | Ops: %s/ | Agent: %s | Adopt: %d | Dry-run: %d\n' \
-  "$DOMAINS_INLINE" "$OPS_DIR" "$AGENT_SLUG" "$ADOPT" "$DRY_RUN"
+printf '  Language: %s | Domains: %s | Ops: %s/ | Agent: %s | Adopt: %d | Dry-run: %d\n' \
+  "$VAULT_LANG" "$DOMAINS_INLINE" "$OPS_DIR" "$AGENT_SLUG" "$ADOPT" "$DRY_RUN"
 
 # 1. Domain folders + META.md
 for d in "${DOMAINS[@]}"; do
@@ -261,7 +269,7 @@ if [[ "$DRY_RUN" -eq 0 ]]; then
 fi
 
 # 3. Core templates
-write_file_safe "${TARGET_DIR}/.memtree.conf" "# memtree.md configuration (plain key=value; never executed as shell code)"$'\n'"vault_title=${VAULT_TITLE}"$'\n'"ops_dir=${OPS_DIR}"$'\n'"exclude_dirs=${EXCLUDES_CSV}"$'\n'"compaction_days=${COMPACTION_DAYS}"$'\n'
+write_file_safe "${TARGET_DIR}/.memtree.conf" "# memtree.md configuration (plain key=value; never executed as shell code)"$'\n'"vault_title=${VAULT_TITLE}"$'\n'"language=${VAULT_LANG}"$'\n'"ops_dir=${OPS_DIR}"$'\n'"exclude_dirs=${EXCLUDES_CSV}"$'\n'"compaction_days=${COMPACTION_DAYS}"$'\n'
 write_file_safe "${TARGET_DIR}/.gitignore" "$(cat "${TEMPLATES_SRC}/gitignore.tmpl")"$'\n'
 write_file_safe "${TARGET_DIR}/AGENTS.md" "$(render_template "${TEMPLATES_SRC}/AGENTS.md.tmpl")"
 write_file_safe "${TARGET_DIR}/${OPS_DIR}/rules/golden-rules.md" "$(render_template "${TEMPLATES_SRC}/golden-rules.md.tmpl")"

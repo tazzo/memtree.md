@@ -15,7 +15,7 @@ These are the baseline operating rules for humans and AI agents working in this 
 - **Strict 3-Level Layout:** All folders at Levels 1–3 follow lowercase `kebab-case` under `<domain>/<topic>/<item>/`. Levels 1–2 hold only `META.md` (and optional `index.md`/`INDEX.md`). Content lives at Level 3 or deeper.
 - **Relative Paths Only:** Use relative paths inside Markdown documents so links remain portable across machines.
 - **Read Before Edit:** Read target files before modifying them. Apply minimal, focused changes.
-- **Language:** Write file names, folder names, rules, documentation, scripts, and commit messages in **English** (or agree on one consistent language across the vault). Answer in chat using the user's language.
+- **Language:** Write vault content (`META.md`, notes, `STATE.md`, `SUMMARY.md`, and daily logs) in **`{{LANGUAGE}}`** (configured in `.memtree.conf`). Keep lowercase ASCII `kebab-case` for directory names so paths stay portable across tools and operating systems. Answer in chat using the user's language.
 
 ## 3. Memory & Continuity
 - **Per-Agent Logs:** Write daily activity to `{{OPS_DIR}}/memory/logs/YYYY-MM-DD-<agent>.md` using your lowercase `kebab-case` agent slug.

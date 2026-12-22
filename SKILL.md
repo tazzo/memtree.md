@@ -17,7 +17,7 @@ You are operating with **memtree.md**, a lightweight, Git-friendly, 3-level Mark
 
 ## 1. Detect Mode on First Contact
 
-When the user says **"init"**, **"inizializza"**, **"set up memtree"**, or invokes this skill in a target directory:
+When the user says **"init"**, **"set up memtree"**, or invokes this skill in a target directory (in any language):
 
 1. **Check whether the target directory is empty** (ignore dotfiles such as `.git`, `.agents`, `.claude`, `.codex`, `.cursor`, `.gemini`, `.github`, `.gitignore`, `.DS_Store`).
 2. **Branch immediately:**
@@ -33,14 +33,15 @@ Follow these steps strictly:
 
 1. **Give a concise overview (4–5 lines max):**
    Explain that `memtree.md` organizes memory into three fixed lowercase `kebab-case` levels (`<domain>/<topic>/<item>/`), with metadata-only Levels 1–2 (`META.md`), free structure inside Level 3+, a shared `STATE.md`, conflict-free per-agent daily logs, and a 14-day compaction reminder into `SUMMARY.md`.
-2. **Ask the user two brief questions before creating files:**
-   - **Domains (Level 1):** Propose the four defaults — `life/`, `work/`, `learning/`, `tech/` — and invite them to keep, rename, remove, or add domains.
-   - **Ops domain:** Default is `tech/ops/` (or `<first-domain>/ops/` if `tech/` is removed). Confirm only if `tech/` is not selected.
-   - **Agent name slug** (only if `AGENT_NAME` env var is unset and runtime identity is unclear): Ask what lowercase `kebab-case` name to use for daily logs (e.g., `claude`, `codex`, `assistant`, `laptop-agent`).
+2. **Ask the user three brief questions before creating files:**
+   - **Preferred language:** Which language should be used for writing and maintaining this vault (notes, `META.md`, logs, `STATE.md`, `SUMMARY.md`, and optionally domain/folder names)? Default is English (`en`), or any language the user prefers (e.g., Italian, Spanish, French, German). Switch to that language for the rest of the onboarding.
+   - **Domains (Level 1):** Propose the four defaults — `life/`, `work/`, `learning/`, `tech/` (adapted or translated only if the user prefers) — and invite them to keep, rename, remove, or add domains.
+   - **Ops domain & agent slug:** Default ops location is `tech/ops/` (or `<first-domain>/ops/` if `tech/` is removed). Ask for a lowercase `kebab-case` agent name slug only if `AGENT_NAME` env var is unset and runtime identity is unclear.
 3. **Run the initializer script** bundled with this skill (`<skill_dir>/scripts/init-memtree.sh`):
    ```bash
    bash "<skill_dir>/scripts/init-memtree.sh" \
      --target "." \
+     --language "<lang>" \
      --domains "life,work,learning,tech" \
      --ops-domain "tech" \
      --agent "<agent-slug>"
@@ -55,7 +56,7 @@ Follow these steps strictly:
 
 **NEVER move, rename, or delete existing files without explicit user approval.**
 
-1. Ask whether the user wants a **read-only scan** to propose a `memtree.md` layout for the folder.
+1. Ask whether the user wants a **read-only scan** to propose a `memtree.md` layout for the folder, and confirm their **preferred vault language** if not yet set.
 2. Once approved, read `references/migration-guide.md` and run a read-only inspection (listing top-level folders, depth, file counts, existing `AGENTS.md`/`README.md`, and system exceptions like `.github/`, `backlog/`, `node_modules/`).
 3. Present a concise proposal:
    - Proposed **Level 1 Domains** and **Level 2 Topics** (lowercase `kebab-case`).
@@ -88,11 +89,12 @@ Follow these steps strictly:
 - **Per-agent daily logs:** Write to `<ops_dir>/memory/logs/YYYY-MM-DD-<agent>.md` so concurrent agents never overwrite each other.
 - **Shared `STATE.md`:** Update in place; in Git vaults always pull with `--rebase --autostash` before editing and push after.
 - **14-day compaction:** When `./indexer.sh` flags logs older than `compaction_days` (default `14`), summarize each file into 1–2 concise bullets in `<ops_dir>/memory/SUMMARY.md` and delete the compacted log (Git preserves full history). When `SUMMARY.md` exceeds ~60 lines, move its oldest tail into `<ops_dir>/memory/archive/`.
+- **Vault language:** Follow `language` in `.memtree.conf` / `golden-rules.md` consistently when creating or updating notes, `META.md`, logs, `STATE.md`, and `SUMMARY.md`.
 - **Zero secrets:** Never write tokens, passwords, API keys, or private keys into vault files or logs.
 - **Optional external tools:** `memtree.md` stays tool-agnostic. If the user runs a separate task tracker or site folder at root, declare it in `.memtree.conf` (`exclude_dirs=...`) so the indexer ignores it cleanly.
 
 ### Memory Update Trigger
-When the user says **"update memory"** (or equivalent like *"aggiorna la memoria"*):
+When the user says **"update memory"** (or the equivalent phrase in their preferred language):
 1. Pull latest changes if in a Git repo (`git pull --rebase --autostash`).
 2. Update `<ops_dir>/memory/STATE.md` if current facts/status changed.
 3. Append a concise signed entry to `<ops_dir>/memory/logs/YYYY-MM-DD-<agent>.md`.

@@ -48,6 +48,7 @@ An optional, plain `key=value` file at vault root (never executed as shell code)
 
 ```ini
 vault_title=my-vault
+language=en
 ops_dir=tech/ops
 exclude_dirs=.git,.github,.worktrees
 compaction_days=14
@@ -56,6 +57,7 @@ compaction_days=14
 | Key | Default | Description |
 | --- | --- | --- |
 | `vault_title` | Vault folder name | Displayed in `index.md`, `index.html`, and `graph.html` |
+| `language` | `en` | Preferred language for vault content, `META.md`, logs, `STATE.md`, and `SUMMARY.md` |
 | `ops_dir` | `tech/ops` | Relative path to the `ops` topic containing `rules/` and `memory/` |
 | `exclude_dirs` | `.git,.github,.worktrees` | Comma-separated root-relative directory names excluded from `indexer.sh` (e.g. `backlog`, `site`) |
 | `compaction_days` | `14` | Age threshold (days) for daily log compaction reminders |
