@@ -18,6 +18,7 @@ ERROR_LOG="${ROOT_DIR}/indexer-errors.log"
 VAULT_TITLE="$(basename "$ROOT_DIR")"
 OPS_DIR="tech/ops"
 EXCLUDE_DIRS=".git,.github,.worktrees"
+BROWSE_DIRS=""
 COMPACTION_DAYS="14"
 EXPLORER_MAX_DEPTH="6"
 EMBED_MAX_KB="150"
@@ -36,6 +37,7 @@ if [[ -f "$CONF_FILE" ]]; then
       vault_title) [[ -n "$raw_v" ]] && VAULT_TITLE="$raw_v" ;;
       ops_dir) [[ -n "$raw_v" ]] && OPS_DIR="${raw_v%/}" ;;
       exclude_dirs) EXCLUDE_DIRS="$raw_v" ;;
+      browse_dirs) BROWSE_DIRS="$raw_v" ;;
       compaction_days) [[ "$raw_v" =~ ^[0-9]+$ ]] && COMPACTION_DAYS="$raw_v" ;;
       explorer_max_depth) [[ "$raw_v" =~ ^[0-9]+$ && "$raw_v" -ge 3 ]] && EXPLORER_MAX_DEPTH="$raw_v" ;;
       embed_max_kb) [[ "$raw_v" =~ ^[0-9]+$ ]] && EMBED_MAX_KB="$raw_v" ;;
@@ -206,7 +208,24 @@ format_markdown_files_cell() {
   printf '%s' "$out"
 }
 
-# Dynamic find prune expression from exclude_dirs
+is_browse_dir_path() {
+  local p="$1"
+  local b=""
+  [[ -z "$BROWSE_DIRS" ]] && return 1
+  IFS=',' read -r -a BR_ARR <<< "$BROWSE_DIRS"
+  for b in "${BR_ARR[@]}"; do
+    b="${b#"${b%%[![:space:]]*}"}"
+    b="${b%"${b##*[![:space:]]}"}"
+    b="${b#/}"; b="${b%/}"
+    [[ -z "$b" ]] && continue
+    if [[ "$p" == "$b" || "$p" == "${b}/"* ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Build dynamic find prune expression from exclude_dirs
 find_prune_expr=( -name '.git' )
 IFS=',' read -r -a EX_ARR <<< "$EXCLUDE_DIRS"
 for ex in "${EX_ARR[@]}"; do
@@ -269,7 +288,19 @@ while IFS= read -r rel_path; do
     issues_json="${issues_json}${sep}\"$(json_escape "${code}: ${detail}")\""
   }
 
-  if [[ "$depth" -le 3 ]]; then
+  is_browse=0
+  if is_browse_dir_path "$rel_path"; then
+    is_browse=1
+  fi
+
+  if [[ "$is_browse" -eq 1 ]]; then
+    # Externally managed directory (e.g. backlog/): browsable in index.html, exempt from META.md/L1-2 lint
+    if [[ -f "$meta_path" ]]; then
+      desc="$(extract_meta_description "$meta_path")"
+      meta_status="$(extract_meta_status "$meta_path")"
+    fi
+    [[ -z "$meta_status" && "$depth" -eq 1 ]] && meta_status="external"
+  elif [[ "$depth" -le 3 ]]; then
     l3_dir_count=$((l3_dir_count + 1))
 
     # Enforce metadata-only Levels 1 and 2 (only META.md, index.md, INDEX.md allowed)
@@ -318,19 +349,19 @@ while IFS= read -r rel_path; do
   md_count=$((md_count + ${#PRIORITIZED_MD_FILES[@]}))
   all_file_count=$((all_file_count + ${#PRIORITIZED_MD_FILES[@]} + ${#OTHER_FILES[@]}))
 
-  # Collect Markdown paths for offline viewer bundle (priority: L1-3 & active docs, archive last/skipped)
+  # Collect Markdown paths for offline viewer bundle (priority: L1-3, browse_dirs & active docs)
   for base in "${PRIORITIZED_MD_FILES[@]:-}"; do
     [[ -z "$base" ]] && continue
     doc_rel="${rel_path}/${base}"
-    if [[ "$depth" -le 3 || "$doc_rel" == "${OPS_DIR}/memory/STATE.md" || "$doc_rel" == "${OPS_DIR}/memory/SUMMARY.md" || "$doc_rel" == "${OPS_DIR}/rules/"* ]]; then
+    if [[ "$is_browse" -eq 1 || "$depth" -le 3 || "$doc_rel" == "${OPS_DIR}/memory/STATE.md" || "$doc_rel" == "${OPS_DIR}/memory/SUMMARY.md" || "$doc_rel" == "${OPS_DIR}/rules/"* ]]; then
       printf '%s\n' "$doc_rel" >> "$TMP_DOC_PRIO"
     elif [[ "$doc_rel" != "${OPS_DIR}/memory/archive/"* ]]; then
       printf '%s\n' "$doc_rel" >> "$TMP_DOC_REST"
     fi
   done
 
-  # index.md stays compact (Levels 1-3 only)
-  if [[ "$depth" -le 3 ]]; then
+  # index.md stays compact (governed Levels 1-3 only)
+  if [[ "$is_browse" -eq 0 && "$depth" -le 3 ]]; then
     key_files="$(format_markdown_files_cell "$rel_path")"
     desc_md="${desc//|/\\|}"
     key_files="${key_files//|/\\|}"
@@ -357,7 +388,7 @@ while IFS= read -r rel_path; do
 
   node_sep=","
   [[ "$first_node" -eq 1 ]] && { node_sep=""; first_node=0; }
-  printf '%s{"path":"%s","name":"%s","domain":"%s","parent":"%s","depth":%d,"status":"%s","desc":"%s","files":[%s],"otherFiles":[%s],"metaMissing":%s,"issues":[%s]}\n' \
+  printf '%s{"path":"%s","name":"%s","domain":"%s","parent":"%s","depth":%d,"status":"%s","external":%s,"desc":"%s","files":[%s],"otherFiles":[%s],"metaMissing":%s,"issues":[%s]}\n' \
     "$node_sep" \
     "$(json_escape "$rel_path")" \
     "$(json_escape "$dir_name")" \
@@ -365,6 +396,7 @@ while IFS= read -r rel_path; do
     "$(json_escape "$parent_path")" \
     "$depth" \
     "$(json_escape "$status_val")" \
+    "$([[ "$is_browse" -eq 1 ]] && printf 'true' || printf 'false')" \
     "$(json_escape "$desc")" \
     "$files_json" \
     "$other_json" \
@@ -1565,8 +1597,8 @@ HTML_TOP
           mainEl.appendChild(el("div", { class: "footer-note" }, "Empty folder."));
         }
 
-        // GitHub-style inline README preview directly inside Level 3+ folder views
-        if (n.depth >= 3 && files.length > 0) {
+        // GitHub-style inline README preview in Level 3+ or external/browse_dirs folder views
+        if ((n.depth >= 3 || n.external) && files.length > 0) {
           const readmeName = files.find(f => f.toLowerCase() === "readme.md");
           if (readmeName) {
             const readmePath = `${n.path}/${readmeName}`;
