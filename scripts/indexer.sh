@@ -651,6 +651,31 @@ total_md_count=$((md_count + root_md_count))
     /* Full-depth Collapsible Tree */
     .tree-scroll { flex: 1; overflow-y: auto; padding: 8px 8px 28px; }
     .tree-empty { padding: 24px 12px; text-align: center; color: var(--muted); font-size: 13px; }
+    .ft-panel {
+      margin: 0 0 10px; padding: 6px; border: 1px solid var(--border);
+      border-radius: var(--radius-sm); background: var(--surface-2);
+    }
+    .ft-head {
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--muted); padding: 2px 6px 6px; display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    }
+    .ft-item {
+      display: block; width: 100%; min-width: 0; text-align: left; cursor: pointer;
+      border: 1px solid transparent; background: transparent; color: var(--text);
+      padding: 6px; border-radius: 6px; margin-bottom: 2px;
+    }
+    .ft-item:hover, .ft-item.active { background: var(--surface-hover); border-color: var(--border); }
+    .ft-item.active { background: var(--accent-soft); border-color: var(--accent); }
+    .ft-path {
+      font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--accent);
+      overflow-wrap: anywhere; line-height: 1.3;
+    }
+    .ft-line { color: var(--muted); font-weight: 500; }
+    .ft-snip {
+      font-size: 11.5px; color: var(--text-2); line-height: 1.35; margin-top: 2px;
+      overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .ft-snip mark { background: var(--warn-soft); color: var(--warn); padding: 0 2px; border-radius: 3px; font-weight: 600; }
     .tree-group { margin-bottom: 1px; }
     .tree-row {
       display: flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: var(--radius-sm);
@@ -857,7 +882,7 @@ total_md_count=$((md_count + root_md_count))
     <aside class="sidebar" aria-label="Vault directory tree">
       <div class="sidebar-controls">
         <div class="search-wrap">
-          <input id="search" class="search-input" type="search" placeholder="Filter folders, files, descriptions..." autocomplete="off">
+          <input id="search" class="search-input" type="search" placeholder="Search folders, files & text..." autocomplete="off">
           <span class="search-kbd">/</span>
         </div>
         <div class="control-bar">
@@ -1293,12 +1318,84 @@ HTML_TOP
         }
       }
 
+      // Lazy full-text search index over bundled Markdown docs (offline-safe, zero load overhead).
+      let docSearchCache = null;
+      const FT_MIN_LEN = 2;
+      const FT_MAX_RESULTS = 25;
+
+      function ensureDocSearchCache() {
+        if (docSearchCache) return docSearchCache;
+        docSearchCache = [];
+        for (const [docPath, raw] of Object.entries(DOCS)) {
+          if (typeof raw !== "string") continue;
+          const parentDir = docPath.includes("/") ? docPath.split("/").slice(0, -1).join("/") : "";
+          const node = nodeMap.get(parentDir);
+          docSearchCache.push({
+            path: docPath,
+            lower: raw.toLowerCase(),
+            raw,
+            status: node ? (node.status || "") : "",
+            hasIssues: Boolean(node && node.issues && node.issues.length > 0),
+          });
+        }
+        return docSearchCache;
+      }
+
+      function nodeMatchesStatus(n) {
+        if (statusFilter === "ISSUES") return Boolean(n.issues && n.issues.length > 0);
+        if (statusFilter !== "ALL") return n.status === statusFilter;
+        return true;
+      }
+
+      function docMatchesContent(docPath, q) {
+        if (!q || q.length < FT_MIN_LEN) return false;
+        const raw = Object.prototype.hasOwnProperty.call(DOCS, docPath) ? DOCS[docPath] : null;
+        return typeof raw === "string" && raw.toLowerCase().includes(q);
+      }
+
+      function searchDocContents(q) {
+        if (!q || q.length < FT_MIN_LEN) return { total: 0, items: [] };
+        const cache = ensureDocSearchCache();
+        const items = [];
+        let total = 0;
+        for (const entry of cache) {
+          if (statusFilter === "ISSUES" && !entry.hasIssues) continue;
+          if (statusFilter !== "ALL" && statusFilter !== "ISSUES" && entry.status !== statusFilter) continue;
+          const idx = entry.lower.indexOf(q);
+          if (idx === -1) continue;
+          total++;
+          if (items.length >= FT_MAX_RESULTS) continue;
+          const lineNo = entry.raw.slice(0, idx).split("\n").length;
+          const lineStart = entry.raw.lastIndexOf("\n", idx - 1) + 1;
+          const lineEndRaw = entry.raw.indexOf("\n", idx);
+          const lineEnd = lineEndRaw === -1 ? entry.raw.length : lineEndRaw;
+          const fullLine = entry.raw.slice(lineStart, lineEnd).replace(/\s+/g, " ").trim();
+          const matchInLine = fullLine.toLowerCase().indexOf(q);
+          const winStart = matchInLine > 40 ? matchInLine - 36 : 0;
+          const winEnd = Math.min(fullLine.length, winStart + 115);
+          const slice = (winStart > 0 ? "…" : "") + fullLine.slice(winStart, winEnd) + (winEnd < fullLine.length ? "…" : "");
+          items.push({ path: entry.path, line: lineNo, snippet: slice });
+        }
+        return { total, items };
+      }
+
+      function renderSnippetHtml(snippet, q) {
+        const idx = snippet.toLowerCase().indexOf(q);
+        if (idx === -1) return escHtml(snippet);
+        return escHtml(snippet.slice(0, idx)) + "<mark>" + escHtml(snippet.slice(idx, idx + q.length)) + "</mark>" + escHtml(snippet.slice(idx + q.length));
+      }
+
       function matchesSelf(n) {
-        if (statusFilter === "ISSUES" && (!n.issues || n.issues.length === 0)) return false;
-        if (statusFilter !== "ALL" && statusFilter !== "ISSUES" && n.status !== statusFilter) return false;
+        if (!nodeMatchesStatus(n)) return false;
         if (!query) return true;
         const hay = `${n.path} ${n.desc} ${n.status} ${(n.files || []).join(" ")} ${(n.otherFiles || []).join(" ")}`.toLowerCase();
-        return hay.includes(query);
+        if (hay.includes(query)) return true;
+        if (query.length >= FT_MIN_LEN && n.files && n.files.length > 0) {
+          for (const fname of n.files) {
+            if (docMatchesContent(`${n.path}/${fname}`, query)) return true;
+          }
+        }
+        return false;
       }
 
       function matchesBranch(n) {
@@ -1357,11 +1454,41 @@ HTML_TOP
       function renderTree() {
         treeEl.innerHTML = "";
         let rendered = 0;
+        let ftTotal = 0;
+        if (query && query.length >= FT_MIN_LEN) {
+          const ft = searchDocContents(query);
+          ftTotal = ft.total;
+          if (ft.items.length > 0) {
+            const label = ft.total > ft.items.length
+              ? `Showing ${ft.items.length} of ${ft.total}`
+              : `${ft.total} doc${ft.total === 1 ? "" : "s"}`;
+            const panel = el("div", { class: "ft-panel" },
+              el("div", { class: "ft-head" },
+                el("span", {}, "Content matches"),
+                el("span", {}, label)
+              )
+            );
+            for (const item of ft.items) {
+              const snipEl = el("div", { class: "ft-snip" });
+              snipEl.innerHTML = renderSnippetHtml(item.snippet, query);
+              const btn = el("button", {
+                type: "button",
+                class: `ft-item ${activeDocPath === item.path ? "active" : ""}`,
+                onclick: () => openDoc(item.path)
+              },
+                el("div", { class: "ft-path" }, item.path, el("span", { class: "ft-line" }, `:${item.line}`)),
+                snipEl
+              );
+              panel.appendChild(btn);
+            }
+            treeEl.appendChild(panel);
+          }
+        }
         for (const d of rootDomains) {
           const node = renderNode(d);
           if (node) { treeEl.appendChild(node); rendered++; }
         }
-        if (rendered === 0) treeEl.appendChild(el("div", { class: "tree-empty" }, "No matching folders or files."));
+        if (rendered === 0 && ftTotal === 0) treeEl.appendChild(el("div", { class: "tree-empty" }, "No matching folders, files, or text."));
       }
 
       function expandAncestors(dirPath) {
@@ -1820,11 +1947,19 @@ HTML_TOP
 
       // Controls
       const searchEl = document.getElementById("search");
-      searchEl.addEventListener("input", () => { query = searchEl.value.trim().toLowerCase(); renderTree(); });
+      let searchTimer = null;
+      searchEl.addEventListener("input", () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+          query = searchEl.value.trim().toLowerCase();
+          renderTree();
+        }, 120);
+      });
       document.addEventListener("keydown", (e) => {
         if (e.key === "/" && document.activeElement !== searchEl && document.activeElement.tagName !== "INPUT") {
           e.preventDefault(); searchEl.focus();
         } else if (e.key === "Escape" && document.activeElement === searchEl) {
+          clearTimeout(searchTimer);
           searchEl.value = ""; query = ""; searchEl.blur(); renderTree();
         }
       });
